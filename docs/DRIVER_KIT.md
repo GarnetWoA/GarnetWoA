@@ -132,4 +132,5 @@ The required WLAN extension/BDF and subsystem WPSS resource CABs are also listed
 - OBSERVED (2026-12-10): the GLINK package works on-device over two boots (battery, Wi-Fi, Bluetooth, `qcipcc`; no bugchecks). It was installed with the same force-bind method, not through `install-drivers.ps1`.
 - OBSERVED (2026-12-22, fresh 25H2 `26200.6584`, G107): all 21 packages installed with `DRIVERS.cmd`, one group per boot; every device Code 0, no crash; the user confirmed touch, buttons, battery, Bluetooth and Wi-Fi.
 - OBSERVED (2026-12-22, same install): `REMOVE_DRIVERS.cmd` removed all of it in two runs, then `DRIVERS.cmd` installed all 21 packages in one run (62 s, one restart): no problem devices, no crash, user confirmed everything works.
+- Partial removal: only simulated on a PC, for touch alone. UNKNOWN: any partial removal on the phone, and the two guards that stop it (`Remove Wi-Fi before battery`, `Remove Bluetooth before touch`), which no test covers.
 - UNKNOWN: one run on a freshly written SSD, 23H2 with this installer, `install-drivers.ps1 -Rollback`.

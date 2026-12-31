@@ -4,14 +4,15 @@ Goal: Windows 11 ARM64 fully usable on garnet, booted from USB without touching 
 
 ## Now working on: WDDM as a normal Windows display driver (G112)
 
-**Stable 0.0.102.0** ([hardware VSync](informes/GPU_DISPLAY.md#display-hardware)), boot image G112. Next: performance under load (cpu case solved in 0.0.103.0, Testing; memory case open), then assess the remaining live-job cut test. See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
+**Stable 0.0.102.0** ([hardware VSync](informes/GPU_DISPLAY.md#display-hardware)), boot image G112. Next: idle battery drain, then GPU off between jobs (IFPC). Open: stutter under memory load (cpu case solved in 0.0.103.0, Testing). See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
 
 | Display | Evidence (G109, from 0.0.100.0 G112; 2026-12-25 to 31) |
 |---|---|
 | Stable 0.0.102.0 | **Hardware VSync** with G112 (timer on G109): 34,836 interrupts in 34,836 refreshes, 0 to 2 refreshes lost at rest. Rates, sizes, standby and full run PASS, WHEA 0. User-approved. Cold boot PASS (2026-12-31). No long run. |
 | Testing 0.0.103.0 | GPU job thread at high priority: with busy processors as smooth as at rest. QUICK PASS, no full run. |
 | Testing 0.0.104.0 | [GPU bus level 4](informes/GPU_POWER.md), one attended test: copies no faster. Superseded; do not start. |
-| Testing 0.0.108.0 | [GPU power cut without the GMU](informes/GPU_POWER.md), needed before a higher clock. Idle cut and return PASS. Hung FAIL: reset before stop. Live job untested. Next: 0.0.109.0. |
+| Testing 0.0.109.0 | [GPU power cut without the GMU](informes/GPU_POWER.md) (from 0.0.108.0): idle and live job, return after a restart: PASS. Thermal guard cut untested. No full run. |
+| Testing 0.0.111.0 | [First 500 MHz](informes/GPU_POWER.md): 10 s, exact compute, way back PASS. No full run. Normal use: 345 MHz. Never install 0.0.110.0. |
 | Rollback 0.0.95.0 | No copy at native size. Full run and cold boot at 120 Hz PASS. Night light does nothing (parked). |
 | Rollback 0.0.90.0 | Copies every picture. Full run and cold boot at 120 Hz PASS. |
 | Testing 0.0.91.0 | [IFPC A](informes/GPU_POWER.md) on 0.0.90.0; never installed, deferred. |
