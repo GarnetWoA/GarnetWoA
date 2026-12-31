@@ -4,16 +4,13 @@ Goal: Windows 11 ARM64 fully usable on garnet, booted from USB without touching 
 
 ## Now working on: WDDM as a normal Windows display driver (G112)
 
-**Stable 0.0.102.0** ([hardware VSync](informes/GPU_DISPLAY.md#display-hardware)), boot image G112. Next: idle battery drain, then GPU off between jobs (IFPC). Open: stutter under memory load (cpu case solved in 0.0.103.0, Testing). See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
+**Stable 0.0.116.0** ([dynamic clock](informes/GPU_POWER.md), [turned desktop](informes/GPU_DISPLAY.md#display-hardware)), boot image G112r. Next: idle battery drain, then GPU off between jobs (IFPC). Open: stutter under memory load (cpu case solved). See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
 
 | Display | Evidence (G109, from 0.0.100.0 G112; 2026-12-25 to 31) |
 |---|---|
-| Stable 0.0.102.0 | **Hardware VSync** with G112 (timer on G109): 34,836 interrupts in 34,836 refreshes, 0 to 2 refreshes lost at rest. Rates, sizes, standby and full run PASS, WHEA 0. User-approved. Cold boot PASS (2026-12-31). No long run. |
-| Testing 0.0.103.0 | GPU job thread at high priority: with busy processors as smooth as at rest. QUICK PASS, no full run. |
-| Testing 0.0.104.0 | [GPU bus level 4](informes/GPU_POWER.md), one attended test: copies no faster. Superseded; do not start. |
-| Testing 0.0.109.0 | [GPU power cut without the GMU](informes/GPU_POWER.md) (from 0.0.108.0): idle and live job, return after a restart: PASS. Thermal guard cut untested. No full run. |
-| Testing 0.0.111.0 | [First 500 MHz](informes/GPU_POWER.md): 10 s, exact compute, way back PASS. No full run. Normal use: 345 MHz. Never install 0.0.110.0. |
-| Rollback 0.0.95.0 | No copy at native size. Full run and cold boot at 120 Hz PASS. Night light does nothing (parked). |
+| Stable 0.0.116.0 | [GPU at 295 or 345 MHz by load](informes/GPU_POWER.md), shown by Task Manager and HWiNFO; desktop in all 4 orientations; job thread at high priority (busy processors as smooth as at rest). Full run ALL PASS with a hang recovered, self-loading boot on G112r PASS, WHEA 0 (2026-12-31). No long run. |
+| Rollback 0.0.102.0 | **Hardware VSync** with G112 (timer on G109): 34,836 interrupts in 34,836 refreshes, 0 to 2 refreshes lost at rest. Full run and cold boot PASS. Desktop only in portrait (INFERRED: same code as 0.0.115.0, black in landscape). |
+| Tests only | 0.0.104.0 [bus level 4](informes/GPU_POWER.md): copies no faster. 0.0.109.0 [power cut without the GMU](informes/GPU_POWER.md): PASS; cut by the thermal guard untested. 0.0.111.0 [500 MHz](informes/GPU_POWER.md) for 10 s: PASS, not for normal use. Never install 0.0.110.0. |
 | Rollback 0.0.90.0 | Copies every picture. Full run and cold boot at 120 Hz PASS. |
 | Testing 0.0.91.0 | [IFPC A](informes/GPU_POWER.md) on 0.0.90.0; never installed, deferred. |
 | Rollback 0.0.87.0 | OpenGL 4.6, GPU timestamps, small dump diagnostics. Full run PASS; cold boot waived for this version only. |
@@ -36,7 +33,7 @@ If a build stops Windows at boot: start G108 (no `GRNT0710`), set the service `g
 | `g108` | `76d1f4ba38252a43a52e71f3973a29b341fbcbc02b4cbf1fd000611baa1f7ef9` | **KMDF tests** (DIAG): G102 + USB fixes of G107; Windows PASS; KMDF GPU driver, Vulkan and Direct3D 11 app PASS (2026-12-23) |
 | `g109` | `6fcbb485ba133538dcffaae175ede93138cdb83db6795e72d0dc82ff1ebbe0c2` | G108 + ACPI device `GRNT0710`; for rollback drivers and if G112 fails; render-only rollback 21 |
 | `g112` | `1ef4ff2785f997f2662c45c37cac98092f0df0e0941b1f3dd11fbf276ee7162f` | **normal use**: G109 with the display interrupt (line 115) instead of the GPU line 332; needs 0.0.100.0 or later, older drivers: G109 |
-| `g112r` | `844ba5b90b6b27e39c1c0db9825f46ecfcce64d8de2701ef8b153e0dccb893bf` | Rebuilt G112. One short BOOT PASS with 0.0.102.0 (2026-12-31). |
+| `g112r` | `844ba5b90b6b27e39c1c0db9825f46ecfcce64d8de2701ef8b153e0dccb893bf` | Rebuilt G112. BOOT PASS with 0.0.102.0 and with stable 0.0.116.0 (2026-12-31). |
 | `g48` | `d54d3751537fbcc07f9cfeaa69e9c225359cc6f5c805d188ef2eae9e884323fa` | rollback without ADSP, when Windows does not start because of the battery drivers (`WIN_BATTERY.md`) |
 
 Use numbered images. Public recipe: G107 (`uefi/`). Private builds: `../../GarnetLab/uefi/image.sh`, one overlay per image on the read-only G109 base. Publishing needs user approval.

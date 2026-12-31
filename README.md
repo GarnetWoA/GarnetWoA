@@ -91,8 +91,8 @@ downloads, builds and signs. Use the pinned revisions for installation.
 
 ## Graphics
 
-These are separate development repositories. The test phone used G112 and
-WDDM 0.0.102.0. The public G107 recipe does not provide that configuration.
+These are separate development repositories. The test phone used G112r and
+WDDM 0.0.116.0. The public G107 recipe does not provide that configuration.
 Proprietary firmware and device captures are excluded.
 
 - [Adreno710-KMD](https://github.com/GarnetWoA/Adreno710-KMD) — WDDM kernel driver and display support.
