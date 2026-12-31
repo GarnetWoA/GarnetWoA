@@ -1,0 +1,15 @@
+[submodule "GarnetKit"]
+	path = tools/kmdf_toolchain
+	url = ../GarnetKit
+[submodule "FT3683Touch"]
+	path = drivers/ft3683touch
+	url = ../FT3683Touch
+[submodule "GarnetPower"]
+	path = drivers/minipep
+	url = ../GarnetPower
+[submodule "UEFI-Garnet"]
+	path = uefi
+	url = ../UEFI-Garnet
+[submodule "GarnetDriverKit"]
+	path = tools/qc-drivers
+	url = ../GarnetDriverKit
