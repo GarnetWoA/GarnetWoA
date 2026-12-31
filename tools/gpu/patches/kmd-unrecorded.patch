@@ -1,0 +1,12 @@
+diff --git a/drivers/garnet-wddm/build.sh b/drivers/garnet-wddm/build.sh
+index 54cc83e..6225183 100644
+--- a/drivers/garnet-wddm/build.sh
++++ b/drivers/garnet-wddm/build.sh
+@@ -122,5 +122,6 @@ if ((check)); then
+     echo "Offline checks passed; no package created."
+     exit 0
+ fi
+-python3 -I "$D/../../patches/catalog.py" capture "$K" "$@"
++# A build is recorded only next to the private package records.
++if [[ -d $D/../../patches/manifests ]]; then python3 -I "$D/../../patches/catalog.py" capture "$K" "$@"; else echo "No package records here: build not recorded."; fi
+ echo "BUILD PASS"

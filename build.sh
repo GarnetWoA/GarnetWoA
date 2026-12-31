@@ -201,7 +201,8 @@ msg() { if [[ ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} == es* ]]; then echo "$2"; el
 plan=false
 if [[ ${1:-} == --plan ]]; then plan=true; shift; fi
 if [[ ${1:-} == --help ]]; then
-  echo 'Usage: ./build.sh [--plan] [--all | touch,buttons,battery,bluetooth,wifi,uefi] [--uefi]'
+  echo 'Usage: ./build.sh [--plan] [--all | touch,buttons,battery,bluetooth,wifi,gpu,uefi] [--uefi]'
+  echo '--all leaves out the GPU driver, which is experimental.'
   exit
 fi
 if ! $plan; then stage "GarnetWoA · $(msg Components Componentes)"; fi
@@ -210,7 +211,8 @@ if (($#)); then
 else
   msg '1 Touch   2 Buttons   3 Battery   4 Bluetooth (+1)   5 Wi-Fi (+3)' \
       '1 Táctil  2 Botones   3 Batería   4 Bluetooth (+1)   5 Wi-Fi (+3)'
-  msg '6 UEFI    GPU: pending    A All drivers    Q Quit' '6 UEFI    GPU: pendiente    A Todos los drivers    Q Salir'
+  msg '6 UEFI    7 GPU (experimental)    A All drivers but the GPU    Q Quit' \
+      '6 UEFI    7 GPU (experimental)    A Todos los drivers menos la GPU    Q Salir'
   read -rp "$(msg 'Select (e.g. 1 3 or A 6) [A]: ' 'Elige (ej. 1 3 o A 6) [A]: ')" answer
   choices=("${answer:-a}")
 fi
@@ -225,12 +227,13 @@ for item in "${items[@]}"; do
     4|bluetooth) selected[touch]=1; selected[bluetooth]=1;;
     5|wifi) selected[battery]=1; selected[wifi]=1;;
     6|uefi|--uefi) selected[uefi]=1;;
+    7|gpu) selected[gpu]=1;;
     q) exit 0;;
     *) fail "Unknown or unavailable: $item";;
   esac
 done
 drivers=()
-for group in touch buttons battery bluetooth wifi; do
+for group in touch buttons battery bluetooth wifi gpu; do
   if [[ ${selected[$group]:-} ]]; then drivers+=("$group"); fi
 done
 ((${#selected[@]})) || fail 'Empty selection'
@@ -250,11 +253,24 @@ if ((${#drivers[@]})); then
   [[ ! -e $out && ! -L $out ]] || fail "Choose a new GARNET_OUT: $out"
   need cabextract cabextract
   need curl curl
-  if [[ ${selected[touch]:-}${selected[wifi]:-} ]]; then
+  if [[ ${selected[touch]:-}${selected[wifi]:-}${selected[gpu]:-} ]]; then
     need unzip unzip
     need clang-cl clang
     need lld-link lld
     need llvm-rc llvm
+  fi
+  if [[ ${selected[gpu]:-} ]]; then
+    need meson meson
+    need ninja ninja-build
+    need glslang glslang-tools
+    need c++ g++
+    need bison bison
+    need flex flex
+    need m4 m4
+    need patch patch
+    need xz xz-utils
+    need llvm-readobj llvm
+    if ! python3 -I -c 'import mako,yaml,packaging' 2>/dev/null; then missing+=(python3-mako python3-yaml python3-packaging); fi
   fi
 fi
 phone=false
@@ -308,6 +324,8 @@ echo "GarnetWoA: ${drivers[*]}${selected[uefi]:+ UEFI}"
 if ((${#drivers[@]})); then
   bash tools/pc/make_driver_folder.sh "$out" "${drivers[@]}"
 fi
+# The GPU driver needs its device in the boot image. An image without it is the tested recipe and the way back.
+if [[ ${selected[gpu]:-} ]]; then export GARNET_GPU=1; else unset GARNET_GPU; fi
 build_uefi() {
   bash uefi/setup.sh "$boot"
   python3 -m venv "$boot/.venv"
@@ -320,5 +338,9 @@ if [[ ${selected[uefi]:-} ]]; then
   log=$(mktemp "$boot.log.XXXXXXXX")
   echo "UEFI log: $log"
   build_uefi 2>&1 | tee "$log"
+fi
+if [[ ${selected[gpu]:-} && ! ${selected[uefi]:-} ]]; then
+  msg 'The GPU driver also needs its own boot image: ./build.sh gpu,uefi (docs/INSTALL.md, section 8).' \
+      'El driver de GPU necesita también su propia imagen de arranque: ./build.sh gpu,uefi (docs/INSTALL.md, sección 8).'
 fi
 echo "OK (${SECONDS}s)"

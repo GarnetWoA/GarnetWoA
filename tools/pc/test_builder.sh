@@ -12,6 +12,7 @@ check 'touch bluetooth' bluetooth
 check 'battery wifi' wifi
 check 'touch battery wifi uefi' 'wifi,touch,wifi,uefi'
 check 'uefi' uefi
-if ./build.sh --plan gpu; then exit 1; fi
+check 'gpu uefi' 'gpu,uefi'
+check 'buttons gpu' '7 2'
 if ./build.sh --plan 'buttons,invalid'; then exit 1; fi
 [[ $(echo '2 6' | ./build.sh --plan | tail -1) == 'buttons uefi' ]]

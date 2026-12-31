@@ -6,8 +6,8 @@ loaded into RAM with `fastboot boot` and is never flashed.
 
 The [installation guide](docs/INSTALL.md) covers touch, buttons, battery,
 Bluetooth and Wi-Fi. Windows uses its basic display driver with this setup.
-The [GPU source repositories](#graphics) are public. The accelerated driver
-tested on the phone requires additional inputs and has no installable release.
+An experimental [GPU driver](docs/INSTALL.md#8-optional-gpu-driver) can be built and added;
+that build has not been tested on a phone yet.
 
 ## Quick start
 
@@ -25,7 +25,7 @@ For an existing clone, run `git submodule update --init --recursive`.
 
 Run `./build.sh` on Linux. Press Enter for all 21 driver packages, or enter
 `A 6` for the drivers and the optional RAM boot image. Use `./build.sh --plan`
-to preview the selection. The GPU driver is still in development.
+to preview the selection. Option `7` adds the experimental GPU driver.
 Keep the output private. Windows on the phone signs the drivers at install time.
 
 ## Risk and disclaimer
@@ -43,7 +43,7 @@ the project's test-signed drivers, reducing system security.
 Updated 2026-12-31. Tested on one phone with Windows 11 25H2.
 
 - ✅ works by following the guide
-- 🧪 tested with the experimental GPU driver; unavailable in the standard installation
+- 🧪 tested with the experimental GPU driver; optional step of the guide, not in the standard installation
 - 🚧 not finished
 - ❌ does not work, not planned
 
@@ -83,7 +83,7 @@ downloads, builds and signs. Use the pinned revisions for installation.
 
 | Repository | Path in this checkout | Purpose |
 |---|---|---|
-| [UEFI-Garnet](https://github.com/GarnetWoA/UEFI-Garnet) | `uefi/` | G107 RAM boot recipe |
+| [UEFI-Garnet](https://github.com/GarnetWoA/UEFI-Garnet) | `uefi/` | RAM boot image recipe |
 | [GarnetKit](https://github.com/GarnetWoA/GarnetKit) | `tools/kmdf_toolchain/` | ARM64 driver build tools for Linux |
 | [GarnetDriverKit](https://github.com/GarnetWoA/GarnetDriverKit) | `tools/qc-drivers/` | Driver sources, checksums and packaging rules |
 | [GarnetPower](https://github.com/GarnetWoA/GarnetPower) | `drivers/minipep/` | Power management plugin for the SPI stack |
@@ -91,9 +91,10 @@ downloads, builds and signs. Use the pinned revisions for installation.
 
 ## Graphics
 
-These are separate development repositories. The test phone used G112r and
-WDDM 0.0.116.0. The public G107 recipe does not provide that configuration.
-Proprietary firmware and device captures are excluded.
+`tools/gpu/` builds the driver from pinned commits of these repositories:
+[optional GPU driver](docs/INSTALL.md#8-optional-gpu-driver). The build and its
+installer have not been tested on a phone yet; the maintainer's package 0.0.116.0 has.
+Firmware is downloaded, never redistributed.
 
 - [Adreno710-KMD](https://github.com/GarnetWoA/Adreno710-KMD) — WDDM kernel driver and display support.
 - [Adreno710-Mesa](https://github.com/GarnetWoA/Adreno710-Mesa) — Mesa patches and Turnip build scripts.

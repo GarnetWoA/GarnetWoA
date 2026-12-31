@@ -1,0 +1,158 @@
+--- a/libs/vkd3d/bundle.c
++++ b/libs/vkd3d/bundle.c
+@@ -406,6 +406,12 @@
+     }
+ 
+     bundle->is_recording = false;
++
++    /* A closed bundle can be reset with another allocator. The first one must not keep pointing at it: it would
++     * look busy while the bundle records elsewhere, and dangle once the bundle is freed. */
++    if (bundle->allocator && bundle->allocator->current_bundle == bundle)
++        bundle->allocator->current_bundle = NULL;
++    bundle->allocator = NULL;
+     return S_OK;
+ }
+ 
+@@ -1966,3 +1972,5 @@
+     args->top_of_pipe = top_of_pipe;
+     return S_OK;
+ }
++
++/* Changed by GarnetWoA in December 2026. LGPL 2.1 or later, like the original. */
+--- a/libs/vkd3d/command.c
++++ b/libs/vkd3d/command.c
+@@ -33099,6 +33099,8 @@
+     barrier->sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
+     barrier->oldLayout = (resource->flags & VKD3D_RESOURCE_ZERO_INITIALIZED) ?
+             VK_IMAGE_LAYOUT_ZERO_INITIALIZED_EXT : VK_IMAGE_LAYOUT_UNDEFINED;
++    if ((resource->flags & VKD3D_RESOURCE_LINEAR_IMAGE) && (resource->flags & VKD3D_RESOURCE_CPU_VISIBLE_IN_PLACE))
++        barrier->oldLayout = VK_IMAGE_LAYOUT_PREINITIALIZED;
+     barrier->newLayout = vk_image_layout_from_d3d12_resource_state(NULL, resource, resource->initial_state);
+     barrier->srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+     barrier->dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+@@ -33442,3 +33444,5 @@
+     removed_hr = d3d12_device_removed_reason(queue->device);
+     return removed_hr != S_OK ? removed_hr : S_OK;
+ }
++
++/* Changed by GarnetWoA in December 2026. LGPL 2.1 or later, like the original. */
+--- a/libs/vkd3d/device.c
++++ b/libs/vkd3d/device.c
+@@ -10045,8 +10045,10 @@
+ D3D12_PROGRAMMABLE_SAMPLE_POSITIONS_TIER d3d12_device_determine_programmable_sample_positions_tier(
+         const struct d3d12_device *device)
+ {
++    /* Only counts the device renders with at all: Adreno has no 8x. */
+     const VkSampleCountFlags required_counts =
+-            VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT;
++            (VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT) &
++            device->device_info.properties2.properties.limits.framebufferColorSampleCounts;
+     const VkPhysicalDeviceSampleLocationsPropertiesEXT *props =
+             &device->device_info.sample_locations_properties;
+ 
+@@ -12762,3 +12764,5 @@
+     return return_interface(&object->ID3D12CommandQueue_iface, &IID_ID3D12CommandQueue,
+             iid, command_queue);
+ }
++
++/* Changed by GarnetWoA in December 2026. LGPL 2.1 or later, like the original. */
+--- a/libs/vkd3d/resource.c
++++ b/libs/vkd3d/resource.c
+@@ -949,15 +949,19 @@
+                     image_info->mipLevels, image_info->arrayLayers, subresources ? 15 : 13);
+             return E_INVALIDARG;
+         }
+-        if (sparse_resource || desc->Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D || desc->SampleDesc.Count != 1 ||
++        if (sparse_resource || (desc->Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D && !subresources) ||
++                desc->SampleDesc.Count != 1 ||
+                 format->vk_aspect_mask != VK_IMAGE_ASPECT_COLOR_BIT ||
+                 (desc->Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL) ||
+-                d3d12_resource_desc_is_sampler_feedback(desc) || is_cpu_accessible_heap(heap_properties))
++                d3d12_resource_desc_is_sampler_feedback(desc) ||
++                (is_cpu_accessible_heap(heap_properties) && !(requests & VKD3D_RESOURCE_CPU_VISIBLE_IN_PLACE)))
+         {
+-            WARN("A linear image is a 2D colour image with one sample on a heap without CPU access.\n");
++            WARN("Unsupported linear image or CPU heap without in-place storage.\n");
+             return E_INVALIDARG;
+         }
+         image_info->tiling = VK_IMAGE_TILING_LINEAR;
++        if (requests & VKD3D_RESOURCE_CPU_VISIBLE_IN_PLACE)
++            image_info->initialLayout = VK_IMAGE_LAYOUT_PREINITIALIZED;
+     }
+ 
+     if (resource && (resource->flags & VKD3D_RESOURCE_COMMITTED) &&
+@@ -4857,8 +4861,9 @@
+  * explicit mip count, MipLevels 0 is refused). */
+ static uint32_t vkd3d_linear_layout_count(const D3D12_RESOURCE_DESC1 *desc, uint32_t layout_count)
+ {
+-    if (!desc->MipLevels || !desc->DepthOrArraySize
+-            || layout_count != (uint32_t)desc->MipLevels * (uint32_t)desc->DepthOrArraySize)
++    uint32_t layers = desc->Dimension == D3D12_RESOURCE_DIMENSION_TEXTURE3D ? 1 : desc->DepthOrArraySize;
++
++    if (!desc->MipLevels || !desc->DepthOrArraySize || layout_count != (uint32_t)desc->MipLevels * layers)
+         return 0;
+     return layout_count;
+ }
+@@ -4888,7 +4893,9 @@
+     device = impl_from_ID3D12Device((d3d12_device_iface *)device_iface);
+     vk_procs = &device->vk_procs;
+ 
+-    if (desc->Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D)
++    /* Garnet: CPU-visible textures of any dimension go through the V15 calls. */
++    if (desc->Dimension == D3D12_RESOURCE_DIMENSION_BUFFER || (desc->Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D &&
++            !(linear_flags & VKD3D_RESOURCE_LINEAR_SUBRESOURCES)))
+         return E_INVALIDARG;
+     if ((linear_flags & VKD3D_RESOURCE_LINEAR_SUBRESOURCES) && (!layouts || !vkd3d_linear_layout_count(desc, layout_count)))
+         return E_INVALIDARG;
+@@ -4956,7 +4963,9 @@
+         memset(layouts, 0, layout_count * sizeof(*layouts));
+     if (!device_iface || !heap || !desc || !iid || !resource || !info)
+         return E_INVALIDARG;
+-    if (desc->Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D)
++    /* Garnet: CPU-visible textures of any dimension go through the V15 calls. */
++    if (desc->Dimension == D3D12_RESOURCE_DIMENSION_BUFFER || (desc->Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D &&
++            !(linear_flags & VKD3D_RESOURCE_LINEAR_SUBRESOURCES)))
+         return E_INVALIDARG;
+     if ((linear_flags & VKD3D_RESOURCE_LINEAR_SUBRESOURCES) && (!layouts || !vkd3d_linear_layout_count(desc, layout_count)))
+         return E_INVALIDARG;
+@@ -5513,7 +5522,8 @@
+      * aliased buffers when clearing DCC/HTILE state.
+      * For details, see:
+      * https://docs.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-createplacedresource#notes-on-the-required-resource-initialization. */
+-    if (desc->Flags & (D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET | D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL))
++    if ((desc->Flags & (D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET | D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL)) &&
++            !((object->flags & VKD3D_RESOURCE_LINEAR_IMAGE) && (object->flags & VKD3D_RESOURCE_CPU_VISIBLE_IN_PLACE)))
+     {
+         if (!VKD3D_CONFIG_FLAG_IS_SET(FORCE_INITIAL_TRANSITION))
+         {
+@@ -12564,3 +12574,5 @@
+     vkd3d_free_device_memory(device, &global_descriptor_buffer->resource.device_allocation);
+     vkd3d_free_device_memory(device, &global_descriptor_buffer->sampler.device_allocation);
+ }
++
++/* Changed by GarnetWoA in December 2026. LGPL 2.1 or later, like the original. */
+--- a/libs/vkd3d/state.c
++++ b/libs/vkd3d/state.c
+@@ -7290,6 +7290,16 @@
+         rwlock_destroy(&object->lock);
+ 
+         vkd3d_free(object);
++        /* Garnet: the runtime gives bare DXIL without an output signature, so a shader-written layer or viewport
++         * is only noticed by the converter, which refuses it. The draw loop can do it. */
++        if (hr == E_NOTIMPL && bind_point == VK_PIPELINE_BIND_POINT_GRAPHICS &&
++                desc->view_instancing_desc.ViewInstanceCount && !desc->force_view_draw_loop)
++        {
++            struct d3d12_pipeline_state_desc loop = *desc;
++            loop.force_view_draw_loop = true;
++            memset(&loop.cached_pso, 0, sizeof(loop.cached_pso));
++            return d3d12_pipeline_state_create(device, bind_point, &loop, state);
++        }
+         return hr;
+     }
+ 
+@@ -10732,3 +10742,5 @@
+     ERR("No set found for flags %#x.\n", flags);
+     return 0;
+ }
++
++/* Changed by GarnetWoA in December 2026. LGPL 2.1 or later, like the original. */

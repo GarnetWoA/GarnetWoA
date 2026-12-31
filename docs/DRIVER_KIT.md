@@ -14,7 +14,7 @@ The kit downloads pinned Qualcomm packages, applies declarative edits and builds
 
 ## Selection
 
-Run `./build.sh --all` for drivers, `./build.sh --all --uefi` for both,
+Run `./build.sh --all` for every driver except the experimental GPU one (`gpu`), `./build.sh --all --uefi` for both,
 or `./build.sh touch,buttons` for a subset. Prefix the selection with
 `--plan` to preview without downloads. Bluetooth includes touch for miniPEP;
 Wi-Fi includes battery for GLINK. These are whole installation groups.
@@ -96,6 +96,23 @@ SPI also needs the project's [miniPEP driver](https://github.com/GarnetWoA/Garne
 ## GLINK
 
 `qcglink7280` is the mutex-patched G7 SYS with an edited INF carrying the registry profile and WPSS SMP2P tuple ([battery setup](informes/WIN_BATTERY.md), [WPSS SMP2P](informes/WIFI_SMP2P_PROBE.md)). The installer force-binds it to `ACPI\QCOM0684`, because a Microsoft-signed `qcglink8280` would otherwise outrank it, and deletes the previously bound package only after confirming the new binding. Do not run `Set-GarnetGlinkStage1.ps1` afterwards: it resets the SMP2P count to one.
+
+## GPU
+
+[`tools/gpu/`](../tools/gpu/README.md) builds the WDDM package 0.0.116.0 (`garnetwddm`) from pinned public sources.
+The group depends on no other. Installing it: [INSTALL.md](INSTALL.md#8-optional-gpu-driver).
+
+- **Firmware:** GMU, SQE and the signed `a710_zap` are downloaded at a fixed commit and checked by hash. The zap signature and
+  the SQE change between MIUI/HyperOS versions (OBSERVED: 13 different zap signatures in public garnet trees, the same code in all).
+  Only the tested files are accepted; anything else stops the build. UNKNOWN: whether they load on a phone with other base firmware.
+- **Register, performance and bus tables:** the project's own values, in `tools/gpu/`. The bus table is for memory type 7, the one in the test phone.
+- **Boot image:** needs the ACPI device `GRNT0710`: `./build.sh gpu,uefi`. `./build.sh uefi` builds the tested image without it, also the way back if Windows hangs on the driver.
+- **Start order:** the driver stays disabled until the user confirms the picture; a SYSTEM task disables it and restarts Windows otherwise.
+  Limit: if Windows hangs while the package is being installed, the driver may load at the next start. Use the image without the GPU.
+- **Against the maintainer's 0.0.116.0** (OBSERVED, built from empty folders): 7 of 9 files identical, kernel driver included. Turnip differs only in its
+  build id. `garnet_d3d12umd.dll` differs in code: the maintainer's was built before the last change to the shared surface header, so it refuses
+  surfaces from a turned desktop; this one accepts them and is untested on a phone.
+- UNKNOWN: this installer on a phone; simulated on a PC only.
 
 ## Rollback
 

@@ -61,7 +61,8 @@ Run each block in order. Stop if a command fails.
    ./build.sh
    ```
 
-4. Enter `A 6` for all drivers and UEFI. Review any proposed apt packages.
+4. Enter `A 6` for all drivers and UEFI. The experimental
+   [GPU driver](#8-optional-gpu-driver) is a later, optional step. Review any proposed apt packages.
    Accept the USB debugging prompt on the phone. The script reads the model,
    radio addresses and board filename and downloads the matching Wi-Fi file
    from Xiaomi's official ROM. It caches the data for this phone only.
@@ -180,6 +181,7 @@ Do this offline, with the USB stick in the hub.
    At `SOMETHING FAILED`, **do not restart**. Read `results\drivers.txt` on the stick.
 3. Open `DRIVERS.cmd` again. It checks every driver. Look for `ALL DRIVERS INSTALLED`.
    If it asks for one more restart to set the Wi-Fi address, do it and open it again.
+   If it offers the GPU driver, type `N` and finish section 7 first.
 
 If Windows crashes or a driver fails, [install one group at a time](DRIVER_KIT.md#find-a-bad-driver).
 
@@ -191,6 +193,56 @@ If Windows crashes or a driver fails, [install one group at a time](DRIVER_KIT.m
 4. Check the battery percentage and charging status in the taskbar.
 5. Pair a Bluetooth device and try it.
 6. Join a Wi-Fi network and open a web page.
+
+## 8. Optional: GPU driver
+
+**Experimental.** It gives Windows an accelerated desktop, Direct3D 11 and 12,
+Vulkan, OpenGL, brightness and 60, 90 or 120 Hz. The driver was tested on one
+phone; this installer and a build made with this guide have **not been tested on a phone yet**.
+Without it Windows works on its basic display. Finish sections 6 and 7 first.
+
+The driver needs its own boot image. Keep the normal one from section 1: without
+the GPU device Windows always starts on its basic display, so it is your **way back**.
+If you chose `A 6 7`, your image already has the GPU: build the normal one too, now:
+
+```bash
+GARNET_BOOT="$HOME/garnet-boot-nogpu" ./build.sh uefi
+```
+
+To add the GPU later, build its driver folder and image in new folders:
+
+```bash
+cd "$HOME/garnet-woa"
+git pull --recurse-submodules
+GARNET_OUT="$HOME/garnet-usb-gpu" GARNET_BOOT="$HOME/garnet-boot-gpu" ./build.sh gpu,uefi
+```
+
+Then start Windows with `$HOME/garnet-boot-gpu/Mu-garnet.img` and use the
+new folder on the stick.
+
+1. Save your work and open `DRIVERS.cmd`. In a folder with all the drivers,
+   the GPU comes in the run after `INSTALLED`, once the others pass the check.
+   Press Enter at `Next: the experimental GPU driver`, and again to install it.
+   The installer turns hibernation and automatic sleep off: the GPU does not survive them.
+2. The screen may flicker or go black for a moment. If the picture is right,
+   type `Y` and press Enter. At `INSTALLED: gpu`, restart Windows and [boot again](#3-start-windows).
+3. **No picture, or a wrong one? Wait.** Without your `Y`, the driver is disabled
+   and Windows restarts by itself within 10 minutes. [Boot again](#3-start-windows):
+   Windows comes back with its basic display. Before another try, remove the driver as below.
+4. Open `DRIVERS.cmd` once more. Look for `ALL DRIVERS INSTALLED`. In
+   **Task Manager → Performance** there must be a GPU.
+
+**Remove only the GPU driver:** in an administrator terminal in the stick's folder:
+
+```powershell
+.\REMOVE_DRIVERS.cmd -Group gpu
+```
+
+Answer `y`, restart, [boot again](#3-start-windows) and run the same command
+again until it says `ALL DRIVERS REMOVED`.
+
+**Windows does not start any more:** turn the phone off, start
+the image without the GPU instead and remove the driver as above.
 
 ## How to go back
 
@@ -204,6 +256,7 @@ If Windows crashes or a driver fails, [install one group at a time](DRIVER_KIT.m
 - **Undo optional settings:** in an administrator PowerShell window, change
   to the stick's folder and run the command below, then restart.
   This restores the saved settings only. Rollback is untested on the phone.
+  It can turn hibernation back on: with the GPU driver installed, run `powercfg /hibernate off` afterwards.
 
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\garnet_settings.ps1 -Rollback

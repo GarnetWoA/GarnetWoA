@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Collect selected driver groups in one folder for a USB stick.
-#   tools/pc/make_driver_folder.sh OUT_DIR [touch buttons battery bluetooth wifi]
+#   tools/pc/make_driver_folder.sh OUT_DIR [touch buttons battery bluetooth wifi gpu]
 # For radios, use Android with USB debugging on; root is not needed. It is only read: the Wi-Fi and
 # Bluetooth addresses and the name of its Wi-Fi board file, which comes from Xiaomi's official ROM.
 # This data stays in ~/garnet-phone-data (or $GARNET_DATA) and is reused next time.
@@ -15,7 +15,7 @@ out=$(realpath -m -- "$1")
 shift
 if (($# == 0)); then set -- touch buttons battery bluetooth wifi; fi
 packages=()
-wifi=false; bt=false; compile=false
+wifi=false; bt=false; gpu=false; compile=false
 for group in "$@"; do
   case $group in
     touch) packages+=(qcgpio7280 qcgpi7280 minipep qcspi8380 ft3683touch); compile=true;;
@@ -23,6 +23,7 @@ for group in "$@"; do
     battery) packages+=(qcipcc qcrpen qcglink7280 qcpmicglink8280 qcbattminiclass8280);;
     bluetooth) packages+=(qcuart7180 qcbtaddvscregistry7180 qcbt7180); bt=true;;
     wifi) packages+=(qcipcrouter7280 qcsubsys7280 qcpdsr amssstats qcwlan7180); wifi=true; compile=true;;
+    gpu) gpu=true; compile=true;;
     *) die "unknown group: $group";;
   esac
 done
@@ -108,6 +109,12 @@ for package in "${packages[@]}"; do
   python3 -I "$repo/tools/qc-drivers/build.py" --package "$package" --firmware-dir "$data" --out-dir "$part/kit" >> "$log" 2>&1 ||
     { tail -20 "$log" >&2; die "driver build failed; full log: $log"; }
 done
+if $gpu; then
+  mkdir -p "$part/kit"
+  echo "Building garnetwddm (GPU; downloads about 0.5 GB, needs 4 GB free, 6 minutes on a 12-thread PC)"
+  bash "$repo/tools/gpu/build.sh" "$part/kit/garnetwddm" >> "$log" 2>&1 ||
+    { tail -20 "$log" >&2; die "GPU driver build failed; full log: $log"; }
+fi
 for f in DRIVERS.cmd drivers_step.ps1 install-drivers.ps1 Install-GarnetAmssStats.ps1 Install-GarnetWlanMac.ps1 \
          REMOVE_DRIVERS.cmd remove_drivers.ps1 GARNET.cmd first_run.ps1 garnet_settings.ps1; do
   cp "$repo/tools/win/$f" "$part/"

@@ -1,7 +1,8 @@
 # Started elevated by DRIVERS.cmd. First run: installs every driver. After a restart, second run: checks them.
 # Needs next to it: install-drivers.ps1, its two Install-*.ps1 helpers and kit\ (build.py output).
 #   DRIVERS.cmd -ByGroup   to find a bad driver: one group per run, restart and check between runs
-# To remove the drivers: REMOVE_DRIVERS.cmd
+# The GPU driver is installed alone, in the run after the other groups were checked.
+# To remove the drivers: REMOVE_DRIVERS.cmd (one group: REMOVE_DRIVERS.cmd -Group gpu)
 param([switch]$ByGroup)
 $ErrorActionPreference = 'Stop'
 # Id: hardware ID part to check after the restart; none for a driver without its own ACPI device.
@@ -32,6 +33,8 @@ $groups = @(
         @{ Package = 'qcpdsr'; Inf = 'qcpdsr-garnet.inf'; Id = 'QCOM06DF' }
         @{ Package = 'amssstats' }
         @{ Package = 'qcwlan7180'; Inf = 'qcwlan7180-garnet.inf'; Id = 'QCOM0A28' }) }
+    @{ Name = 'gpu'; Try = 'Open Task Manager > Performance: it must show a GPU (or run dxdiag, Display tab).'; Drivers = @(
+        @{ Package = 'garnetwddm'; Inf = 'garnetwddm.inf'; Id = 'GRNT0710' }) }
 )
 $selected = [IO.File]::ReadAllLines("$PSScriptRoot/groups.txt")
 $groups = @($groups | Where-Object { $_.Name -in $selected })
@@ -98,6 +101,13 @@ function Confirm-Group($group) {
         if (-not ($rows | Where-Object { -not $_.OK })) { break }
         Write-Host 'Waiting for the devices...'; Start-Sleep 10
     }
+    if ($group.Name -eq 'gpu') {
+        if ($rows[0].Code -eq 'absent') { Write-Host 'This boot image has no GPU device: start the image that has it, or build the boot image again.' -ForegroundColor Yellow }
+        elseif ($rows[0].Version -ne (Get-GpuKitVersion)) {
+            $rows[0].OK = $false
+            Write-Host "This folder has GPU driver $(Get-GpuKitVersion). To change it, first run REMOVE_DRIVERS.cmd -Group gpu, then DRIVERS.cmd." -ForegroundColor Yellow
+        }
+    }
     $rows | Format-Table -AutoSize | Out-Host
     if ($group.Name -eq 'touch') {
         Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Enum\ACPI\FTTS3683' -ErrorAction SilentlyContinue |
@@ -120,15 +130,112 @@ function Set-WlanMac {
     & (Join-Path $PSScriptRoot 'Install-GarnetWlanMac.ps1') -MacFile $mac | Out-Host
     $true
 }
+function Install-Package($name) {
+    Write-Host "`n== $name" -ForegroundColor Cyan
+    Save-Disks
+    & (Join-Path $PSScriptRoot 'install-drivers.ps1') -KitDir (Join-Path $PSScriptRoot 'kit') -CertThumbprint $cert.Thumbprint -Package $name
+}
+# ---- GPU. It takes over the screen, so it is installed alone, after the other groups were checked. ----
+$gpuKit = Join-Path $PSScriptRoot 'kit\garnetwddm'
+$gpuService = 'HKLM:\SYSTEM\CurrentControlSet\Services\garnetwddm'
+$rescue = 'GarnetWddmRescue'
+$armed = $false
+function Get-GpuState { (Get-CimInstance Win32_SystemDriver -Filter "Name='garnetwddm'").State }
+function Get-GpuKitVersion { [regex]::Match((Get-Content -LiteralPath (Join-Path $gpuKit 'garnetwddm.inf') | Out-String), 'DriverVer\s*=[^,]*,\s*([\d.]+)').Groups[1].Value }
+function Assert-GpuReady {
+    if (-not (Get-PnpDevice -InstanceId 'ACPI\GRNT0710\0' -PresentOnly -ErrorAction SilentlyContinue)) {
+        throw 'This boot image has no GPU device (ACPI\GRNT0710): build one on the PC with ./build.sh gpu,uefi, start it with fastboot boot and open DRIVERS.cmd again.'
+    }
+    if (Get-WindowsDriver -Online | Where-Object { $_.OriginalFileName -like '*garnetwddm.inf' }) {
+        throw 'A GPU driver package is already in Windows (another version, or a try that was not confirmed). Remove it first: REMOVE_DRIVERS.cmd -Group gpu'
+    }
+    $get = { param($key) (Get-PnpDeviceProperty -InstanceId 'ACPI\GRNT0710\0' -KeyName $key -ErrorAction SilentlyContinue).Data }
+    $code = & $get DEVPKEY_Device_ProblemCode
+    # 28: no driver. After a removal Windows reports 0 without a driver until the next restart.
+    if ($code -ne 28 -and ($code -ne 0 -or (& $get DEVPKEY_Device_DriverInfPath))) { throw "The GPU device has code $code, expected 28 (no driver)." }
+    $running = @(Get-CimInstance Win32_SystemDriver | Where-Object { $_.State -eq 'Running' })
+    if ($running.Name -notcontains 'BasicDisplay') { throw 'The basic display driver of Windows (BasicDisplay) is not running.' }
+    $other = @($running | Where-Object { $_.Name -match '^Garnet(Gpu|GmuBoot|Scm)$' -or "$($_.Name) $($_.PathName)" -match 'qcpil|qctree|qcscm|cdsp' })
+    if ($other) { throw "Another driver uses the GPU or its secure loader: $($other.Name -join ', '). Remove it first." }
+    $sums = @{}
+    foreach ($l in Get-Content -LiteralPath (Join-Path $gpuKit 'SHA256SUMS')) { if ($l -match '^([0-9a-f]{64}) [ *](.+)$') { $sums[$Matches[2]] = $Matches[1] } }
+    $files = @('garnetwddm.inf') + @(Get-Content -LiteralPath (Join-Path $gpuKit 'garnetwddm.inf') | ForEach-Object { if ($_ -match '^(\S+\.\w+)=1\b') { $Matches[1] } })
+    foreach ($f in $files) {
+        if (-not $sums[$f] -or (Get-FileHash -LiteralPath (Join-Path $gpuKit $f)).Hash -ne $sums[$f]) { throw "kit\garnetwddm\$f is damaged or missing in SHA256SUMS. Copy the complete USB folder again." }
+    }
+    # Sleep cuts the GPU power and the next job then stops Windows; a hibernated Windows would come back with the driver loaded.
+    foreach ($a in @('/hibernate', 'off'), @('/change', 'standby-timeout-ac', '0'), @('/change', 'standby-timeout-dc', '0')) {
+        powercfg.exe @a | Out-Host
+        if ($LASTEXITCODE) { throw "powercfg $a failed ($LASTEXITCODE)" }
+    }
+    $p = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power'
+    if ($(if ($null -ne $p.HibernateEnabled) { $p.HibernateEnabled } else { $p.HibernateEnabledDefault }) -ne 0) { throw 'Hibernation is still on. Run: powercfg /hibernate off' }
+    # The text is localised: the last two hex numbers are the AC and DC timeouts.
+    $sleep = @([regex]::Matches((powercfg.exe /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE | Out-String), '0x[0-9a-fA-F]{8}') | ForEach-Object { $_.Value }) | Select-Object -Last 2
+    if (@($sleep).Count -ne 2 -or @($sleep | Where-Object { $_ -ne '0x00000000' })) { throw 'Automatic sleep is still on. Set Settings > System > Power > Sleep to Never.' }
+    Write-Host 'Hibernation, fast startup and automatic sleep are off. Keep them off: the GPU does not survive sleep.'
+}
+function Stop-GpuRescue {
+    if (-not (Get-ScheduledTask $rescue -ErrorAction SilentlyContinue)) { return }
+    Stop-ScheduledTask $rescue
+    for ($i = 0; $i -lt 10 -and "$((Get-ScheduledTask $rescue).State)" -eq 'Running'; $i++) { Start-Sleep 1 }
+    if ("$((Get-ScheduledTask $rescue).State)" -eq 'Running') { throw 'The automatic restart could not be cancelled.' }
+    Unregister-ScheduledTask $rescue -Confirm:$false
+}
+function Start-GpuRescue {
+    Stop-GpuRescue
+    # It runs now and sleeps: a timed trigger moves when the clock syncs, and fires again after a restart by hand.
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" `
+        -Argument '-NoProfile -Command "Start-Sleep 600; sc.exe config garnetwddm start= disabled; shutdown.exe /r /f /t 0"'
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName $rescue -Action $action -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+    Start-ScheduledTask $rescue
+    Start-Sleep 3
+    if ("$((Get-ScheduledTask $rescue).State)" -ne 'Running') { Stop-GpuRescue; throw 'The automatic restart could not be armed. The GPU driver was not installed.' }
+}
+function Install-Gpu($group) {
+    Write-Host 'The screen can flicker or stay black for some seconds. Then this window asks if the picture is right.' -ForegroundColor Yellow
+    Write-Host 'If you see no picture, do nothing: within 10 minutes Windows disables the driver and restarts by itself. The phone then needs fastboot boot again.' -ForegroundColor Yellow
+    Read-Host 'Save your work. Press Enter to install the GPU driver' | Out-Null
+    Start-GpuRescue
+    $script:armed = $true
+    # sic. With this value Windows would not hand the screen over to the driver.
+    Remove-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' DisableAutoAcpiPostDeivce -ErrorAction SilentlyContinue
+    try { Install-Package 'garnetwddm' }
+    finally {
+        # Windows refuses to start a display driver with Start=4, so it is set as soon as the driver runs: not loaded at the next boot until confirmed.
+        try { for ($i = 0; $i -lt 20 -and (Get-GpuState) -ne 'Running'; $i++) { Start-Sleep -Milliseconds 500 } } catch { Write-Host $_ }
+        if (Test-Path -LiteralPath $gpuService) {
+            # Flush only writes what the same key object changed.
+            $key = (Get-Item -LiteralPath (Split-Path $gpuService)).OpenSubKey('garnetwddm', $true)
+            $key.SetValue('Start', 4, 'DWord'); $key.Flush(); $key.Close()
+            Save-Disks
+        } else {
+            # Staged without a service: Windows could install it by itself at the next start.
+            Get-WindowsDriver -Online | Where-Object { $_.OriginalFileName -like '*garnetwddm.inf' } | ForEach-Object { pnputil.exe /delete-driver $_.Driver | Out-Host }
+        }
+    }
+    Start-Sleep 10
+    $row = Show-Devices $group
+    if (-not $row.OK -or (Get-GpuState) -ne 'Running') { throw "The GPU driver did not start (code $($row.Code))." }
+    if ((Get-ItemProperty -LiteralPath $gpuService).Start -ne 4) { throw 'The GPU driver could not be disabled for the next start.' }
+    Write-Host "`nMove a window and open the Start menu. Without an answer Windows restarts by itself." -ForegroundColor Yellow
+    if ((Read-Host 'Is the picture right? Type Y and press Enter; anything else means no') -ne 'y') { throw 'The picture was not confirmed.' }
+    Stop-GpuRescue
+    $script:armed = $false
+    Set-ItemProperty -LiteralPath $gpuService -Name Start -Value 3 -Type DWord  # as in the INF: Windows loads it at every start
+}
 
 $last = $groups | Where-Object { Test-Path -LiteralPath (Get-Marker $_) } | Select-Object -Last 1
 $todo = @($groups | Where-Object { -not (Test-Path -LiteralPath (Get-Marker $_)) })
 if ($ByGroup) { $todo = @($todo | Select-Object -First 1) }
+$gpuLater = $todo.Count -gt 1 -and $todo.Name -contains 'gpu'
+if ($gpuLater) { $todo = @($todo | Where-Object { $_.Name -ne 'gpu' }) }
 Start-Transcript -Path (Join-Path $log 'drivers.txt') -Append | Out-Null
 try {
     if (Test-Path -LiteralPath $pending) { Stop-Here 'Restart Windows first, then open DRIVERS.cmd again.' Yellow }
     # All at once: check only when everything is installed. By group: check the last one before going on.
-    $check = if (-not $todo) { $groups } elseif ($ByGroup -and $last) { $last }
+    $check = if (-not $todo) { $groups } elseif ($ByGroup -and $last) { $last } elseif ($last -and $todo.Name -contains 'gpu') { $groups | Where-Object { $_.Name -ne 'gpu' } }
     if ($check) {
         $bad = @(foreach ($g in $check) {
             Write-Host "Checking: $($g.Name)" -ForegroundColor Cyan
@@ -140,12 +247,17 @@ try {
         Write-Host 'Drivers loaded. Now try them:' -ForegroundColor Green
         foreach ($g in $check) { Write-Host "  $($g.Name): $($g.Try)" }
         if (-not $todo) { Stop-Here 'ALL DRIVERS INSTALLED.' Green }
-        if ((Read-Host "Does it work? Press Enter to install the next group ($($todo.Name)), or type N to stop") -eq 'n') { Stop-Here "Stopped: $($last.Name) does not work. The report is in results\drivers.txt." Red }
+        if ($todo.Name -contains 'gpu') {
+            if ((Read-Host 'Next: the experimental GPU driver. Read section 8 of the guide first. Press Enter to continue, or type N to leave it for later') -eq 'n') { Stop-Here 'GPU driver not installed. The other drivers stay. Open DRIVERS.cmd again when you want it.' Yellow }
+        } elseif ((Read-Host "Does it work? Press Enter to install the next group ($($todo.Name)), or type N to stop") -eq 'n') { Stop-Here "Stopped: $($check.Name -join ', ') does not work. The report is in results\drivers.txt." Red }
     }
     if (-not ((bcdedit.exe /enum '{current}') -match '^testsigning\s+\S+' -notmatch '\sNo$')) { throw 'Test mode is off: run "bcdedit /set testsigning on" and restart.' }
     foreach ($g in $todo.Drivers) {
         $file = if ($g.Inf) { $g.Inf } else { "$($g.Package).sys" }
         if (-not (Test-Path (Join-Path $PSScriptRoot "kit\$($g.Package)\$file"))) { throw "Missing on the USB stick: kit\$($g.Package)" }
+    }
+    if ($todo.Name -contains 'gpu') {
+        try { Assert-GpuReady } catch { Stop-Here "GPU DRIVER NOT INSTALLED; no driver was changed. $_" Red }
     }
     # The phone clock can be older than the driver signatures, which would then be "not yet valid".
     $kitDate = (Get-ChildItem (Join-Path $PSScriptRoot 'kit') -Recurse -File | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime
@@ -154,11 +266,8 @@ try {
     Write-Host "Certificate: $($cert.Thumbprint)"
     foreach ($group in $todo) {
         Write-Host "`nInstalling: $($group.Name)" -ForegroundColor Cyan
-        foreach ($g in $group.Drivers) {
-            Write-Host "`n== $($g.Package)" -ForegroundColor Cyan
-            Save-Disks
-            & (Join-Path $PSScriptRoot 'install-drivers.ps1') -KitDir (Join-Path $PSScriptRoot 'kit') -CertThumbprint $cert.Thumbprint -Package $g.Package
-        }
+        if ($group.Name -eq 'gpu') { Install-Gpu $group }
+        else { foreach ($g in $group.Drivers) { Install-Package $g.Package } }
         Show-Devices $group | Format-Table -AutoSize | Out-Host
         Set-Content -LiteralPath (Get-Marker $group) -Value $cert.Thumbprint
     }
@@ -166,6 +275,9 @@ try {
 } catch {
     Write-Host $_ -ForegroundColor Red
     Write-Host $_.ScriptStackTrace
+    if ($armed) { Stop-Here 'GPU DRIVER NOT INSTALLED. It is disabled and Windows restarts by itself within 10 minutes. Then start the same image with fastboot boot: Windows comes back with its basic display. Before another try run REMOVE_DRIVERS.cmd -Group gpu.' Red }
     Stop-Here 'SOMETHING FAILED. Do NOT restart; see the message above and results\drivers.txt.' Red
 }
+if ($gpuLater) { Write-Host "`nThe GPU driver comes in the next run, after the check." -ForegroundColor Yellow }
+if ($todo.Name -contains 'gpu') { Write-Host "`nIf Windows ever fails to start with this driver: start the boot image without the GPU (./build.sh uefi on the PC) and run REMOVE_DRIVERS.cmd -Group gpu." -ForegroundColor Yellow }
 Stop-Here "INSTALLED: $($todo.Name -join ', '). Restart Windows, start the same image with fastboot boot and open DRIVERS.cmd again." Green

@@ -50,6 +50,13 @@ commit `7fb2696f2337d3fa49a6bfd1adc526aa4cc2ebd4` is the source of the
 Qualcomm GLINK `qcglink7280.sys` that the driver kit downloads and patches
 locally. It is a third-party proprietary input, not distributed here.
 
+## GPU driver inputs
+
+`tools/gpu/pins.txt` lists every source of the GPU package with its commit or hash; [`tools/gpu/README.md`](tools/gpu/README.md)
+gives the licenses. The patches in `tools/gpu/patches/` keep the license of the project they change (vkd3d-proton: LGPL 2.1 or later).
+The GMU firmware comes from linux-firmware (`LICENSE.qcom-3`). The SQE and `a710_zap` files come from a public Android vendor tree that
+states no license: proprietary, downloaded by each user and not distributed here. The built `garnetwddm.sys` contains them: do not share it.
+
 ## Vendor fragments
 
 `tools/qc-drivers/recipes.json` quotes lines of Qualcomm INF files (needed to

@@ -22,6 +22,7 @@ if (-not [Environment]::Is64BitOperatingSystem -or
 if (-not (Test-Path -LiteralPath $KitDir -PathType Container)) { throw "Kit directory not found: $KitDir" }
 $KitDir = (Resolve-Path -LiteralPath $KitDir).Path
 if ($Package) {
+    $packages += 'garnetwddm'  # only by name: drivers_step.ps1 first arms the restart that undoes a black screen
     $unknown = @($Package | Where-Object { $_ -notin $packages })
     if ($unknown) { throw "Unknown package(s): $($unknown -join ', ')" }
     $packages = @($packages | Where-Object { $_ -in $Package })
@@ -110,13 +111,13 @@ foreach ($name in $packages) {
     $glink = $name -eq 'qcglink7280'
     $stage = if ($glink) { "C:\drivers\garnet-kit\$name" } else { "C:\drivers\$name" }
     if ($PSCmdlet.ShouldProcess($stage, "Stage and install $name")) {
-        if ($glink -and (Test-Path -LiteralPath $stage)) { Remove-Item -LiteralPath $stage -Recurse -Force }
+        if ($name -in 'qcglink7280', 'garnetwddm' -and (Test-Path -LiteralPath $stage)) { Remove-Item -LiteralPath $stage -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $stage | Out-Null
         if ($glink) {
             # Only INF and SYS belong in the catalog (not rollback-8280\).
             Copy-Item -LiteralPath "$source\qcglink7280.inf","$source\qcglink7280.sys" -Destination $stage
         } else {
-            Copy-Item -Path (Join-Path $source '*') -Destination $stage -Exclude 'macaddress.txt' -Recurse -Force
+            Copy-Item -Path (Join-Path $source '*') -Destination $stage -Exclude 'macaddress.txt', 'SOURCE', 'SHA256SUMS' -Recurse -Force
         }
         $inf = Get-ChildItem -LiteralPath $stage -Filter '*.inf' -File | Select-Object -First 1
         if (-not $inf) { Write-Warning "$name has no INF; staged only, skipped pnputil."; continue }
@@ -167,6 +168,7 @@ foreach ($name in $packages) {
             Disable-ScheduledTask -TaskName GarnetGlinkBootFix -ErrorAction SilentlyContinue | Out-Null
         } else {
             Invoke-PnpUtil @('/add-driver', $inf.FullName, '/install')
+            if ($name -eq 'garnetwddm' -and $LASTEXITCODE) { throw "pnputil did not start the GPU driver ($LASTEXITCODE)" }
             if ($name -eq 'qcipcc') {
                 $bound = (Get-PnpDeviceProperty -InstanceId 'ACPI\QCOM06C2\0' -KeyName 'DEVPKEY_Device_DriverInfPath' -ErrorAction SilentlyContinue).Data
                 Write-Host "IPCC bound: $bound"

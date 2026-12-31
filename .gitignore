@@ -35,6 +35,7 @@
 /tools/qc-drivers/cache/
 /tools/qc-drivers/out/
 /tools/qc-drivers/PROGRESS.md
+/tools/gpu/cache/
 /tools/kmdf_toolchain/.ready
 /tools/kmdf_toolchain/setup.*/
 /tools/kmdf_toolchain/sdk/

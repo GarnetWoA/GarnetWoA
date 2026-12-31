@@ -1,0 +1,33 @@
+# file NAME SHA256 URL
+file llvm-mingw.tar.xz 7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64.tar.xz
+file wdk.nupkg 221f5fbd021623f7eb6926aadce07bfeda186c3c6293f6c901d9143e3f662a0c https://api.nuget.org/v3-flatcontainer/microsoft.windows.wdk.arm64/10.0.26100.1/microsoft.windows.wdk.arm64.10.0.26100.1.nupkg
+file sdk.nupkg b4730a467a8f29145fc0136b2b3f626767e985f6aa6e32f1352953c38d6ff5d2 https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.cpp/10.0.26100.1/microsoft.windows.sdk.cpp.10.0.26100.1.nupkg
+file gmu_gen70000.bin b2d3f0e2a98fd6259ab9ffef16df63265542e6cc9a970d53d476e823d432042a https://gitlab.com/kernel-firmware/linux-firmware/-/raw/20261224/qcom/gmu_gen70000.bin
+file a710_sqe.fw c5588585641edb47176d86d9b1e5d1db91ede0fd23589ff5203c7c86dd880df7 https://raw.githubusercontent.com/Evolution-X-Devices/vendor_xiaomi_garnet/9021f2547c29e9fbd6bbfdbec9e07d4363296dfb/proprietary/vendor/firmware/a710_sqe.fw
+file a710_zap.mdt 86f7bb1629bd4e0edcc7abc256c5b3375cedcd8fa6d72aa3fe485140daa0eb5d https://raw.githubusercontent.com/Evolution-X-Devices/vendor_xiaomi_garnet/9021f2547c29e9fbd6bbfdbec9e07d4363296dfb/proprietary/vendor/firmware/a710_zap.mdt
+file a710_zap.b01 34e1cda9336999dc4141b462c52fc99df5b94780273c1d7e433f0518caaf108a https://raw.githubusercontent.com/Evolution-X-Devices/vendor_xiaomi_garnet/9021f2547c29e9fbd6bbfdbec9e07d4363296dfb/proprietary/vendor/firmware/a710_zap.b01
+# git DIRECTORY COMMIT URL [PATH: only this part]. Git checks the content against the commit.
+git GarnetKit 8a51a1cac265487878db8a939073ea946d482fcb https://github.com/GarnetWoA/GarnetKit
+git Adreno710-KMD 2a6de472bae7816c015d406175d5819634e55999 https://github.com/GarnetWoA/Adreno710-KMD
+git Adreno710-D3D11 215bfe7fcaf7e8f45df15a508be399c2f25f1902 https://github.com/GarnetWoA/Adreno710-D3D11
+git Adreno710-Mesa 7048d09e344170b1991dd1458b174f11e60eeed0 https://github.com/GarnetWoA/Adreno710-Mesa
+git Adreno710-D3D12 172377401e0eaff2382a35c873db73e0e4760102 https://github.com/GarnetWoA/Adreno710-D3D12
+git sources/mesa-t3 31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183 https://gitlab.freedesktop.org/mesa/mesa.git
+git sources/mesa-t3/subprojects/DirectX-Headers-1.0 61c7718954ec73dbdd43c723240fe1a0452a3724 https://github.com/microsoft/DirectX-Headers
+git d3d11/dl/utmmesa/dev_neptune-next 077b69f8cf42d05b519fa932d50d68b729fe7451 https://github.com/utmapp/mesa src/virtio/neptune/triton
+git d3d11/dl/utmmesa/neptune 68b837cda82b83e4778f60dc40b471b0545ea9c3 https://github.com/utmapp/mesa src/virtio/neptune/triton
+git d3d11/dl/dxvk321/src 83247ae03db742faee609d31619a86dcdbfe0a3e https://github.com/doitsujin/dxvk
+git d3d11/dl/dxvk321/src/include/spirv 04f10f650d514df88b76d25e83db360142c7b174 https://github.com/KhronosGroup/SPIRV-Headers
+git d3d11/dl/dxvk321/src/include/vulkan 6802bb4733b63ed5efd3adb308a6c885ef180ea1 https://github.com/KhronosGroup/Vulkan-Headers
+git d3d11/dl/dxvk321/src/subprojects/dxbc-spirv 2ecf5bc90a18faf8ed54d2e54f5bb973fdfc445f https://github.com/doitsujin/dxbc-spirv
+git d3d11/dl/dxvk321/src/subprojects/dxbc-spirv/submodules/spirv_headers c8ad050fcb29e42a2f57d9f59e97488f465c436d https://github.com/KhronosGroup/SPIRV-Headers
+git d3d11/dl/dxvk321/src/subprojects/libdisplay-info e31831929007a7b46c4150a43597a2ba73d0db76 https://github.com/doitsujin/libdisplay-info
+git vkd3d bfc47c5ceaeb12bb2a2fb9fe0d39406686eafb38 https://github.com/D-Ogi/vkd3d-proton
+git vkd3d/khronos/SPIRV-Headers f88a2d766840fc825af1fc065977953ba1fa4a91 https://github.com/KhronosGroup/SPIRV-Headers
+git vkd3d/khronos/Vulkan-Headers ee2ec5fd83dafce291024683b50dc89219333076 https://github.com/KhronosGroup/Vulkan-Headers
+git vkd3d/subprojects/dxil-spirv 8894a8c60440fcbd02c7ee313ba2cd3f230dc03b https://github.com/D-Ogi/dxil-spirv
+git vkd3d/subprojects/dxil-spirv/subprojects/dxbc-spirv ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e https://github.com/doitsujin/dxbc-spirv
+git vkd3d/subprojects/dxil-spirv/subprojects/dxbc-spirv/submodules/spirv_headers c8ad050fcb29e42a2f57d9f59e97488f465c436d https://github.com/KhronosGroup/SPIRV-Headers
+git vkd3d/subprojects/dxil-spirv/third_party/SPIRV-Cross c8eacd0f807daa80d7c80762eda6343b03f50c9b https://github.com/KhronosGroup/SPIRV-Cross
+git vkd3d/subprojects/dxil-spirv/third_party/SPIRV-Tools ce1291d6b94ff29a7421c8bb9a67c3c2bc224f79 https://github.com/KhronosGroup/SPIRV-Tools
+git vkd3d/subprojects/dxil-spirv/third_party/spirv-headers f6f78c717057ac7f5f3ea021f3f962aaf9d4da7e https://github.com/KhronosGroup/SPIRV-Headers

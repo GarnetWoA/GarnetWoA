@@ -1,0 +1,289 @@
+--- a/include/triton_log.h
++++ b/include/triton_log.h
+@@ -25,12 +25,17 @@
+  * where it keeps its own. */
+ void triton_log_raw(const char *line);
+ 
++#ifdef FAKE_RUNTIME
++/* Host IR is retargeted from Windows and cannot safely use Windows varargs. */
++#define TR_LOG(fmt, ...) do { } while (0)
++#else
+ #define TR_LOG(fmt, ...) do {                                         \
+         char _trbuf[512];                                             \
+         _snprintf_s(_trbuf, sizeof(_trbuf), _TRUNCATE,                \
+                     "Triton: " fmt "\n", ##__VA_ARGS__);              \
+         triton_log_raw(_trbuf);                                       \
+     } while (0)
++#endif
+ 
+ 
+ /* Per-DDI-call trace: compiled OUT by default.  OutputDebugStringA is a
+@@ -56,8 +61,6 @@
+     } while (0)
+ 
+ #define TR_STUB(name) do {                                            \
+-        static LONG _seen = 0;                                        \
+-        if (InterlockedExchange(&_seen, 1) == 0)                      \
+             TR_LOG("STUB %s", (name));                                \
+     } while (0)
+ 
+--- a/translate/tritonCaps12.c
++++ b/translate/tritonCaps12.c
+@@ -144,10 +144,8 @@
+          * a no-op, unmapped-reads-zero trivially true), so the claim
+          * holds whatever the host reports.  D3D12DDI_TILED_RESOURCES_TIER
+          * stops at 3, so the host's raw tier is never passed through. */
+-        CAP12_FIXED("OPTIONS.TiledResourcesTier", pCaps->TiledResourcesTier,
+-                    OPTIONS, hc->options.TiledResourcesTier,
+-                    D3D12DDI_TILED_RESOURCES_TIER_2,
+-                    "FL 12_0 requirement; committed-backing shim covers a host below tier 2");
++        CAP12_HOST("OPTIONS.TiledResourcesTier", pCaps->TiledResourcesTier,
++                   OPTIONS, hc->options.TiledResourcesTier);
+         /* The back end's tier, and at least tier 1 where its provider asks
+          * for the FL 12_1 label (conservative-raster-tier1-label), which
+          * apps check before they will start: a back end without the
+@@ -221,9 +219,8 @@
+         if (OPT12_AT(0033)) {
+             D3D12DDI_D3D12_OPTIONS_DATA_0033 *o =
+                 (D3D12DDI_D3D12_OPTIONS_DATA_0033 *)pArgs->pData;
+-            CAP12_TODO("OPTIONS.ViewInstancingTier", o->ViewInstancingTier,
+-                       OPTIONS3, hc->options3.ViewInstancingTier, 0,
+-                       "pfnSetViewInstanceMask + PSO view-instancing desc not implemented");
++            CAP12_HOST("OPTIONS.ViewInstancingTier", o->ViewInstancingTier,
++                       OPTIONS3, hc->options3.ViewInstancingTier);
+             /* Shader-side: SV_Barycentrics is evaluated by the host. */
+             CAP12_HOST("OPTIONS.BarycentricsSupported", o->BarycentricsSupported,
+                        OPTIONS3, hc->options3.BarycentricsSupported);
+@@ -268,10 +265,9 @@
+         if (OPT12_AT(0062)) {
+             D3D12DDI_D3D12_OPTIONS_DATA_0062 *o =
+                 (D3D12DDI_D3D12_OPTIONS_DATA_0062 *)pArgs->pData;
+-            CAP12_TODO("OPTIONS.VariableShadingRateTier",
++            CAP12_HOST("OPTIONS.VariableShadingRateTier",
+                        o->VariableShadingRateTier, OPTIONS6,
+-                       hc->options6.VariableShadingRateTier, 0,
+-                       "pfnRSSetShadingRate(Image) not implemented");
++                       hc->options6.VariableShadingRateTier);
+             CAP12_HOST("OPTIONS.PerPrimitiveShadingRateSupportedWithViewportIndexing",
+                        o->PerPrimitiveShadingRateSupportedWithViewportIndexing,
+                        OPTIONS6,
+--- a/translate/tritonCore12.h
++++ b/translate/tritonCore12.h
+@@ -336,6 +336,7 @@
+ typedef struct TRITON12_LIST
+ {
+     ID3D12GraphicsCommandList10   *pList;
++    ID3D12PipelineState           *CurrentPSO;
+     TRITON12_DEVICE_CORE        *pDev;
+     /* For pfnSetCommandListErrorCb: a failed Reset or Close is the list's
+      * error, which the app gets from Close, not the device's. */
+--- a/translate/tritonCore.h
++++ b/translate/tritonCore.h
+@@ -517,9 +517,6 @@
+ HRESULT tritonGetCaps(const struct triton_wa_config *cfg,
+                       const struct triton_host_caps11 *hc,
+                       const D3D10_2DDIARG_GETCAPS *pArgs);
+-#ifdef __cplusplus
+-} /* extern "C" */
+-#endif
+ 
+ BOOL tritonResolveInputLayout(TRITON_DEVICE_CORE *pD);
+ void tritonUnbindReconVs(TRITON_DEVICE_CORE *pD);
+--- a/translate/tritonList12.c
++++ b/translate/tritonList12.c
+@@ -266,6 +266,7 @@
+         return;
+     }
+     l->AwaitingReset = FALSE;
++    l->CurrentPSO = NULL;
+     t12ListScratchRewind(l);
+     HRESULT hr = ID3D12GraphicsCommandList10_Reset(l->pList, alloc, NULL);
+     TR_LOG_HOT("12.ResetCommandList(0040) -> 0x%08lx", (unsigned long)hr);
+@@ -370,6 +371,9 @@
+                 (TRITON12_RESOURCE_CORE *)b->Transition.hResource.pDrvPrivate;
+             if (!r || !r->pResource)
+                 continue;
++            TR_LOG_HOT("12.Barrier: res=%p sub=%x flags=%x %x -> %x", (void *)r->pResource,
++                       b->Transition.Subresource, (unsigned)b->Flags,
++                       (unsigned)b->Transition.StateBefore, (unsigned)b->Transition.StateAfter);
+             bar[n].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+             bar[n].Flags = (D3D12_RESOURCE_BARRIER_FLAGS)b->Flags;
+             bar[n].Transition.pResource = r->pResource;
+@@ -502,9 +506,9 @@
+ VOID APIENTRY
+ t12ClearRootArguments(D3D12DDI_HCOMMANDLIST hList)
+ {
+-    /* Runtime housekeeping notification on list reset; the host list is
+-     * freshly Reset at the same point, so there is nothing to clear. */
+-    (void)hList;
++    /* Windows sets the requested PSO before this ClearState notification. */
++    PTRITON12_LIST l = t12List(hList);
++    ID3D12GraphicsCommandList10_ClearState(l->pList, l->CurrentPSO);
+ }
+ 
+ VOID APIENTRY
+@@ -1074,12 +1078,12 @@
+ VOID APIENTRY
+ t12SetViewInstanceMask(D3D12DDI_HCOMMANDLIST hList, UINT Mask)
+ {
+-    (void)hList; (void)Mask;
++    ID3D12GraphicsCommandList10_SetViewInstanceMask(t12List(hList)->pList, Mask);
+ }
+ 
+ /* ---------- _0050 .. _0062 entries: none of these features is reported
+  * (HARDWARE_SCHEDULING_CAPS 0, no meta commands, RaytracingTier 0,
+- * VariableShadingRateTier 0, BackgroundProcessing off), so they answer
++ * VariableShadingRateTier 1: no image, BackgroundProcessing off), so they answer
+  * "none" where the runtime reads a count and are otherwise unreachable. */
+ 
+ HRESULT APIENTRY
+@@ -1189,7 +1193,8 @@
+     return D3D12DDI_DRIVER_MATCHING_IDENTIFIER_UNSUPPORTED_TYPE;
+ }
+ 
+-static void *APIENTRY
++/* The generated table refers to this stub from a separate translation unit. */
++void *APIENTRY
+ t12GetShaderIdentifier(D3D12DDI_HSTATEOBJECT_0054 h, LPCWSTR pName)
+ { (void)h; (void)pName; return NULL; }
+ 
+@@ -1241,7 +1246,14 @@
+ VOID APIENTRY
+ t12RSSetShadingRate(D3D12DDI_HCOMMANDLIST hList, D3D12DDI_SHADING_RATE_0062 Rate,
+                     const D3D12DDI_SHADING_RATE_COMBINER_0062 *pCombiners)
+-{ (void)hList; (void)Rate; (void)pCombiners; }
++{
++    /* The DDI and API encodings agree. */
++    C_ASSERT((int)D3D12DDI_SHADING_RATE_0062_4X4 == (int)D3D12_SHADING_RATE_4X4);
++    C_ASSERT((int)D3D12DDI_SHADING_RATE_COMBINER_0062_SUM == (int)D3D12_SHADING_RATE_COMBINER_SUM);
++    ID3D12GraphicsCommandList10_RSSetShadingRate(
++        t12List(hList)->pList, (D3D12_SHADING_RATE)Rate,
++        (const D3D12_SHADING_RATE_COMBINER *)pCombiners);
++}
+ 
+ VOID APIENTRY
+ t12RSSetShadingRateImage(D3D12DDI_HCOMMANDLIST hList, D3D12DDI_HRESOURCE h)
+--- a/translate/tritonPipeline12.c
++++ b/translate/tritonPipeline12.c
+@@ -307,7 +307,7 @@
+ }
+ 
+ /* A graphics PSO the graphics-desc form cannot carry -- mesh/amplification
+- * stages, or the depth-bounds enable that lives only in
++ * stages, view instancing, or the depth-bounds enable that lives only in
+  * D3D12_DEPTH_STENCIL_DESC1 -- goes to the host as a subobject stream
+  * (CreatePipelineState) built from the same assembled desc.
+  * With ms set the mesh stages replace the vertex stages. */
+@@ -316,7 +316,9 @@
+                              const D3D12_GRAPHICS_PIPELINE_STATE_DESC *gd,
+                              const D3D12_SHADER_BYTECODE *as,
+                              const D3D12_SHADER_BYTECODE *ms,
+-                             BOOL depthBounds, TRITON12_PSO *pso)
++                             BOOL depthBounds,
++                             const D3D12DDI_VIEW_INSTANCING_DESC *views,
++                             TRITON12_PSO *pso)
+ {
+     unsigned char buf[2048];
+     SIZE_T off = 0;
+@@ -374,6 +376,20 @@
+     PUT(DEPTH_STENCIL_FORMAT, &gd->DSVFormat, DXGI_FORMAT);
+     PUT(SAMPLE_DESC, &gd->SampleDesc, DXGI_SAMPLE_DESC);
+     PUT(NODE_MASK, &gd->NodeMask, UINT);
++    if (views) {
++        /* Same location layout and flag values in both headers. */
++        C_ASSERT(sizeof(D3D12DDI_VIEW_INSTANCE_LOCATION) ==
++                 sizeof(D3D12_VIEW_INSTANCE_LOCATION));
++        C_ASSERT((int)D3D12DDI_VIEW_INSTANCING_FLAG_ENABLE_VIEW_INSTANCE_MASKING ==
++                 (int)D3D12_VIEW_INSTANCING_FLAG_ENABLE_VIEW_INSTANCE_MASKING);
++        D3D12_VIEW_INSTANCING_DESC vi;
++        memset(&vi, 0, sizeof(vi));
++        vi.ViewInstanceCount = views->ViewInstanceCount;
++        vi.pViewInstanceLocations =
++            (const D3D12_VIEW_INSTANCE_LOCATION *)views->pViewInstanceLocations;
++        vi.Flags = (D3D12_VIEW_INSTANCING_FLAGS)views->Flags;
++        PUT(VIEW_INSTANCING, &vi, D3D12_VIEW_INSTANCING_DESC);
++    }
+ #undef PUT_SHADER
+ #undef PUT
+ 
+@@ -514,6 +530,9 @@
+     gd.NodeMask = pArgs->NodeMask;
+ 
+     const BOOL depthBounds = ds && ds->d.DepthBoundsTestEnable;
++    const D3D12DDI_VIEW_INSTANCING_DESC *views =
++        pArgs75 && pArgs75->ViewInstancingDesc.ViewInstanceCount
++            ? &pArgs75->ViewInstancingDesc : NULL;
+     gd.SampleMask = triton12_wa_pso_sample_mask(&p->Wa, &gd);
+     if (pArgs75 && (pArgs75->hMeshShader.pDrvPrivate ||
+                     pArgs75->hAmplificationShader.pDrvPrivate)) {
+@@ -521,7 +540,7 @@
+         t12ShaderBytecode(pArgs75->hAmplificationShader, &as);
+         t12ShaderBytecode(pArgs75->hMeshShader, &ms);
+         hr = ms.pShaderBytecode
+-           ? t12CreateStreamPipelineState(p, &gd, &as, &ms, depthBounds, pso)
++           ? t12CreateStreamPipelineState(p, &gd, &as, &ms, depthBounds, views, pso)
+            : E_INVALIDARG;
+         if (vsSigs)
+             HeapFree(GetProcessHeap(), 0, vsSigs);
+@@ -546,8 +565,8 @@
+     }
+     void *pReconVs = triton12_wa_pso_vertex_shader(&p->Wa, vsForIsgn, el, &gd.VS);
+ 
+-    if (depthBounds) {
+-        hr = t12CreateStreamPipelineState(p, &gd, NULL, NULL, TRUE, pso);
++    if (depthBounds || views) {
++        hr = t12CreateStreamPipelineState(p, &gd, NULL, NULL, depthBounds, views, pso);
+     } else {
+         hr = ID3D12Device14_CreateGraphicsPipelineState(
+             p->pDev, &gd, &IID_ID3D12PipelineState, (void **)&pso->pPSO);
+--- a/tritonDdiGen12_translate.c
++++ b/tritonDdiGen12_translate.c
+@@ -28,7 +28,7 @@
+ t12SetPipelineState(D3D12DDI_HCOMMANDLIST hList, D3D12DDI_HPIPELINESTATE hPso)
+ {
+     ID3D12PipelineState *Pso = UNWRAP(ID3D12PipelineState, hPso);
+-    /* ClearState without a pipeline state: nothing to set. */
++    ((PTRITON12_LIST)hList.pDrvPrivate)->CurrentPSO = Pso;
+     if (!Pso)
+         return;
+     INVOKE(ID3D12GraphicsCommandList10, hList, SetPipelineState, Pso);
+@@ -90,6 +90,7 @@
+ t12ClearDepthStencilView(D3D12DDI_HCOMMANDLIST hList, D3D12DDI_CPU_DESCRIPTOR_HANDLE View, UINT Flags, FLOAT Depth, UINT8 Stencil, UINT NumRects, const D3D12DDI_RECT *pRects)
+ {
+     CONVERT(CPU_DESCRIPTOR_HANDLE, D3D12DDI, D3D12, &View, Cpu);
++    TR_LOG_HOT("12.ClearDepthStencil: view=%llx flags=%x depth=%f stencil=%u rects=%u", (unsigned long long)Cpu.ptr, Flags, Depth, Stencil, NumRects);
+     t12ListView((PTRITON12_LIST)hList.pDrvPrivate, TRITON12_SHADOW_DSV, 0, &Cpu);
+     INVOKE(ID3D12GraphicsCommandList10, hList, ClearDepthStencilView, Cpu, (D3D12_CLEAR_FLAGS)Flags, Depth, Stencil, NumRects, (const D3D12_RECT *)pRects);
+ }
+@@ -222,8 +223,10 @@
+ t12CreatePipelineState0075(D3D12DDI_HDEVICE hDevice, const D3D12DDIARG_CREATE_PIPELINE_STATE_0075 *pArgs, D3D12DDI_HPIPELINESTATE hPipelineState, D3D12DDI_HRTPIPELINESTATE hRTPipelineState)
+ {
+     const D3D12DDIARG_CREATE_PIPELINE_STATE_0010 *Args = (const D3D12DDIARG_CREATE_PIPELINE_STATE_0010 *)pArgs;
+-    return t12CreatePipelineStateImpl(hDevice, Args, pArgs, hPipelineState,
+-                                      hRTPipelineState);
++    HRESULT hr = t12CreatePipelineStateImpl(hDevice, Args, pArgs, hPipelineState,
++                                            hRTPipelineState);
++    /* Any other error and the runtime removes the device (8 forced samples: the engine has 4 at most). */
++    return hr == E_INVALIDARG || hr == E_NOTIMPL ? E_OUTOFMEMORY : hr;
+ }
+ 
+ void APIENTRY
+--- a/workaround/tritonWaShader.c
++++ b/workaround/tritonWaShader.c
+@@ -15,6 +15,8 @@
+ #include "tritonWaConfig.h"
+ #include "tritonDxbc.h"
+ 
++/* Garnet builds only the D3D12 translator. */
++#ifndef GARNET_D12_ONLY
+ /* Target-independent rasterization: a ForcedSampleCount N > 1 with render
+  * targets bound (single-sample, by the D3D11.1 rules) gives the pixel shader
+  * an N-bit vCoverage, but the host rasterizes such a draw at one sample, so
+@@ -181,6 +183,7 @@
+     pFuncs->pfnSetRasterizerState = tritonWaTirSetRasterizerState;
+     pFuncs->pfnSetRenderTargets   = tritonWaTirSetRenderTargets;
+ }
++#endif
+ 
+ unsigned
+ tritonWaDxbcEdits(const struct triton_wa_config *cfg)

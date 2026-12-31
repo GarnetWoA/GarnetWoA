@@ -1,21 +1,33 @@
 # Started elevated by REMOVE_DRIVERS.cmd. Removes everything DRIVERS.cmd installed, as on a fresh Windows.
 # First run: disables the drivers. After a restart, second run: deletes them. Removing them while they
 # run could crash Windows, so nothing is deleted while one is loaded.
-#   remove_drivers.ps1 -List   only show what would be removed
-param([switch]$List)
+#   remove_drivers.ps1 -List        only show what would be removed
+#   REMOVE_DRIVERS.cmd -Group gpu   remove one group of this folder
+param([switch]$List, [string]$Group)
 $ErrorActionPreference = 'Stop'
 $selected = [IO.File]::ReadAllLines("$PSScriptRoot/groups.txt")
-$known = 'touch','buttons','battery','bluetooth','wifi'
+$known = 'touch','buttons','battery','bluetooth','wifi','gpu'
 if (!$selected.Count -or @($known | Where-Object { $_ -in $selected }).Count -ne $selected.Count) { throw 'Invalid groups.txt' }
-$full = $selected.Count -eq $known.Count
+if ($Group) {
+    if ($Group -notin $selected) { throw "This folder has no group $Group" }
+    $selected = @($Group)
+}
+$again = if ($Group) { "run REMOVE_DRIVERS.cmd -Group $Group" } else { 'open REMOVE_DRIVERS.cmd' }
 $subject = 'CN=Garnet Test Signing'
 $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services'
+# A GPU driver that stays was signed with the same certificate.
+$full = @($known | Where-Object { $_ -notin $selected -and ($_ -ne 'gpu' -or (Test-Path -LiteralPath "$svcKey\garnetwddm")) }).Count -eq 0
 $wlan = 'C:\Windows\ServiceState\qcwlan'
 # Reverse install order. Keep shared backups and signing keys on partial removal.
 $infs = @()
 $services = @()
 $paths = @($selected | ForEach-Object { "C:\garnet\drivers_$_.txt" })
 if ($full) { $paths += 'C:\garnet\garnet-test.cer','C:\drivers\garnet-driver-backup' }
+if ('gpu' -in $selected) {
+    $infs += 'garnetwddm'
+    $services += 'garnetwddm'
+    $paths += 'C:\drivers\garnetwddm','HKLM:\SOFTWARE\GarnetWddm'  # the key holds the log of the driver
+}
 if ('wifi' -in $selected) {
     $infs += 'qcwlan7180-garnet','qcpdsr-garnet','qcsubsys7280-garnet','qcipcrouter7280-garnet'
     $services += 'qcwlan','GarnetAmssStats','qcpdsr','qcsubsys','QCIPC_ROUTER'
@@ -83,15 +95,21 @@ try {
     if ((Read-Host 'Remove all selected drivers including dependencies? (y/N)') -ne 'y') { Stop-Here 'Cancelled. Nothing was changed.' Yellow }
     if (Get-Loaded) {
         foreach ($s in Get-Services) { Set-ItemProperty -LiteralPath "$svcKey\$s" -Name Start -Value 4 -Type DWord }
-        Stop-Here 'RUN 1 FINISHED: drivers disabled. Restart Windows, start the same image with fastboot boot and open REMOVE_DRIVERS.cmd again.' Green
+        Stop-Here "RUN 1 FINISHED: drivers disabled. Restart Windows, start the same image with fastboot boot and $again again." Green
     }
 
     $restart = $false
+    if ('gpu' -in $selected) { Unregister-ScheduledTask GarnetWddmRescue -Confirm:$false -ErrorAction SilentlyContinue }
     foreach ($p in @(Get-Packages)) {
         pnputil.exe /delete-driver $p.Driver /uninstall | Out-Host
+        if ($LASTEXITCODE -eq 3010 -and $p.OriginalFileName -like '*garnetwddm.inf') {
+            # The scan below could load what is left of it.
+            Stop-Here "NOT FINISHED: the GPU driver needs one more restart. Restart Windows, start the same image with fastboot boot and $again again." Yellow
+        }
         if ($LASTEXITCODE -eq 3010) { $restart = $true }
         elseif ($LASTEXITCODE -notin 0, 259) { throw "pnputil could not delete $($p.Driver) ($LASTEXITCODE)" }
     }
+    if (Get-Packages | Where-Object { $_.OriginalFileName -like '*garnetwddm.inf' }) { throw 'The GPU driver package is still there.' }
     foreach ($s in @(Get-Services)) {
         sc.exe delete $s | Out-Host
         if ($LASTEXITCODE) { throw "sc delete $s failed ($LASTEXITCODE)" }
