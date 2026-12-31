@@ -22,6 +22,7 @@ PUBLIC_MACS = {"00:00:00:00:00:00", "00:03:1E:4D:E9:C1"}
 PRIVATE_PATHS = re.compile(r"(?:patches|collect|dumps|sources|downloads|build-logs|\.opencode|\.git-private|docs/archive"
                            r"|drivers/garnet-(?:gpu|wddm|umd))/|tools/local\.env$|.*\.(?:pfx|pem|key)$")
 PATTERNS = {
+    "serial": re.compile(r"""(?i)(?:\b(?:adb|fastboot)\s+-s\s+|(?:\w*serials?\s*=|\$1\s*!=)\s*[\{\[]?\s*)["']?[a-z0-9]{8,24}\b"""),
     "home": re.compile("/" + "home/[^/\\s'\\\"<>]+"),
     "email": re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}"),
     "mac": re.compile(r"(?<![0-9A-Fa-f])(?<!\b[0-9A-Fa-f]{2}:)(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f]|:[0-9A-Fa-f]{2}\b)"),

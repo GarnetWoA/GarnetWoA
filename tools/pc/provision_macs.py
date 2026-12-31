@@ -21,7 +21,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = REPO / "collect" / "2026-12-08-macs"
-IGNORED_SERIALS = {"BETW7HUKAQHIBYYL"}  # AGENTS.md: never use this adb device
+sys.path.insert(0, str(REPO / "tools/pc"))
+from adb_device import pick_serial
 HEX_RE = re.compile(r"^[0-9a-fA-F]{2}$")
 
 
@@ -54,17 +55,6 @@ def fmt_colon(mac: bytes) -> str:
 
 def run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=120, **kw)
-
-
-def pick_serial(explicit):
-    if explicit:
-        return explicit
-    out = run(["adb", "devices"]).stdout.splitlines()[1:]
-    devs = [l.split()[0] for l in out if l.strip() and l.split()[1:2] == ["device"]]
-    devs = [d for d in devs if d not in IGNORED_SERIALS]
-    if len(devs) != 1:
-        fail(f"need exactly one adb device (excluding ignored), found {len(devs)}")
-    return devs[0]
 
 
 READ_SCRIPT = """\
@@ -148,7 +138,6 @@ def mode_from_android(args):
         verify = "MATCH" if ref.read_bytes() == (fmt_colon(wlan) + "\n").encode() else "MISMATCH"
     r1 = write_private(ref, (fmt_colon(wlan) + "\n").encode(), args.force)
     r2 = write_private(outdir / "bt_mac.txt", (fmt_colon(bt) + "\n").encode(), args.force)
-    print(f"serial: {serial}")
     print(f"wifi: {mask(wlan)} ({r1}) bt: {mask(bt)} ({r2}) -> {outdir}")
     print(f"verify wifi vs previous file: {verify}")
 

@@ -6,7 +6,7 @@ Goal: the next session loads **adequate, not excessive** context, and no fact is
 ## 1. Owners (startup order in AGENTS.md)
 | Layer | File | Holds | Size target |
 |---|---|---|---|
-| Rules | `AGENTS.md` | prohibitions, workflow, build/deploy, capture summary, lessons | ≤8 KB |
+| Rules | Integration repository [AGENTS.md](../AGENTS.md) | device permissions, workflow, build/deploy and capture rules across components | ≤8 KB |
 | Entry | `README.md` (root) | public quick start, essential warnings, links | concise |
 | Map | `docs/INDEX.md` | live docs + ≤2-line summary each | ≤8 KB |
 | State | `docs/STATUS.md` | images, working/in-progress, next step, user decisions | ≤5 KB |

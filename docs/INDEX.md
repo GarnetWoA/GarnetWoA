@@ -62,4 +62,4 @@ Development: `docs/STATUS.md` (state + next step). Rules: `AGENTS.md`. Doc proce
 | `KMDF_TOOLCHAIN.md` | driver build toolchain |
 | `DEV_TOOLING.md` | external dev tools: which one, how to run it, what it cannot see; 15 adopted, 27 discarded |
 | `QC_DRIVER_PROVENANCE.md` | How each Qualcomm source was identified, rejected alternates; URLs and hashes: `tools/qc-drivers/sources.json` |
-| `NOUFS_WRITE_RISK.md` | UFS write-risk rationale |
+| `NOUFS_WRITE_RISK.md` | Current UFS access, Android recovery, Windows driver prerequisites and historical NOUFS analysis |

@@ -93,7 +93,7 @@ Linux puts Windows directly on the drive. The normal Windows installer refuses U
    read -r -p "SSD path: " ssd && sudo tools/pc/make_wintogo_ssd.sh "$HOME/Win11.iso" "$ssd"
    ```
 
-6. Check the displayed model, size and Windows edition. **This erases the entire selected disk.**
+6. Connect only the intended USB target. Check the displayed model, size and Windows edition. **This erases the entire selected disk.**
    If unsure, press **Ctrl+C**. Otherwise type `ERASE` and press Enter.
 7. Wait for `OK: Windows is on ... Safe to unplug.` before moving the SSD to the hub.
 
@@ -124,7 +124,8 @@ Connect **only one Windows disk** to the powered hub. Leave Ethernet unplugged.
    replace the PC cable with the powered hub.
 8. Wait about 10 seconds, then choose **USB Storage**. Look for the Windows logo and **Getting ready**.
 9. **At every restart**, including automatic ones, repeat steps 2–8.
-   The phone can return to Android because the boot image disappears on restart.
+   The RAM image disappears on restart. UEFI can still access [internal storage](informes/NOUFS_WRITE_RISK.md).
+   `Mass Storage` and `FFU Mode` are separate functions. Use **USB Storage** for Windows.
    Allow about 20–25 minutes for the first setup screens.
 10. Choose **I don't have internet** when asked to connect.
 11. Follow the prompts to create a local account. You should reach the desktop.

@@ -47,7 +47,7 @@ _Avoid_: link
 ### Storage safety
 
 **Stock-like UFS write**:
-A UFS write limited to behavior equivalent to stock UEFI activity, without modifying Android storage or persistent device state.
+An internal storage write similar to one made by the manufacturer's firmware. The term describes behavior; it gives no assurance about data integrity or authorization.
 
 ### Evidence
 

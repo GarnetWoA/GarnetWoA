@@ -9,7 +9,7 @@ Battery on top of it: [WIN_BATTERY.md](WIN_BATTERY.md). UFS rules: [NOUFS_WRITE_
 
 ## 2. Working route (one action in `PlatformBootManagerAfterConsole`)
 
-- SdccDxe + UFSDxe as in the removed upstream entries; `UFSDxe.inf` → `UFSDxe.patched.efi` `2d80f0c6…` (garnet platform selection, 8-byte delta from `d327c904…`). Keep `PcdEmuVariableNvModeEnable=TRUE`, RuntimeDxe only, **no** Qualcomm VariableDxe. Stock LOGFS flush and the UFS EBS callback stay allowed; LOGFS compared once (`collect/2026-11-29-logfs-pre-ufs`, `collect/2026-11-29-logfs-post-g56`), no Android write seen.
+- SdccDxe + UFSDxe; `UFSDxe.inf` → `UFSDxe.patched.efi` `2d80f0c6…` (garnet platform selection, 8-byte delta from `d327c904…`). Keep `PcdEmuVariableNvModeEnable=TRUE`, RuntimeDxe only, **no** Qualcomm VariableDxe. The LOGFS snapshots (`collect/2026-11-29-logfs-pre-ufs`, `collect/2026-11-29-logfs-post-g56`) cover G56 only. Later LOGFS writes and UFS exit callback effects remain UNKNOWN.
 - `Binaries/garnet/RawFiles/uefipil.cfg` `[FULL_ADSP]`: `Type=elf_split`, **`PartiLabel=modem_a`**, `#PartiGuid` commented (Basic-Data `EBD0A0A2-B9E5-4433-87C0-68B6B72699C7` matches many LUs; exactly one match is required), `ImagePath=\image\adsp`, `SubsysID=1`, `ResvMemoryStart=0x9F500000`, `ResvMemorySize=0x3100000`, `ImageLoadInfo=Yes`, `OverrideElfAddr=Yes`, `ProxyGuid=36FE27E1-33E9-45AD-98DA-C88438CA8816`.
 - `EfiBootManagerConnectAll()` first, then find the unique `modem_a`. If it lacks `gEfiPartitionRecordGuid` (`FE2555BE-D716-4686-B9D0-79DB5921B70D`), install a 128-B copy of its GPT entry in memory. No UFS write.
 - Before PIL, `DisableInterruptSource` on `0x105`, `0x106`, `0x107` (SPI 229/230/231 +32) through `gHardwareInterruptProtocolGuid`.
@@ -52,7 +52,7 @@ Protocol `1f4f1da3-4d8d-4894-ba2a-13d3207f9739`, rev `0x10003`, data `0x18198`, 
 
 - Not chosen: RAM disk with the firmware on the USB ESP (G54–G54c) — no SimpleFS handle appeared, PIL never reached.
 - Not chosen: loading from Windows (`qcsubsys8280.sys`/`qcpil.sys`/`qcscm.sys`) — it would restart the UEFI-loaded ADSP; PIL-TZ `E2EB84C1-4068-4994-A48F-F3AC0D38DC29` has no provider here.
-- Not chosen: flashing or a persistent UFS write — forbidden.
+- Not chosen: flashing or modifying the stored ADSP image — unnecessary for RAM boot.
 
 ## 7. ADSP memory vs Windows RAM (static + read-only Windows registry, 2026-11-29)
 

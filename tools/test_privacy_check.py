@@ -6,6 +6,9 @@ Usage: python3 -I tools/test_privacy_check.py
 import contextlib
 import importlib.util
 import io
+import os
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 import unittest
@@ -36,6 +39,25 @@ def kinds(line):
 
 
 class PrivacyChecks(unittest.TestCase):
+    def test_adb_literals_without_private_configuration(self):
+        for serial in ('EXAMPLE1', 'EXAMPLE1DEVICE23'):
+            for line in (f'IGNORED_SERIALS = {{"{serial}"}}', f'$1!="{serial}"', f'adb -s {serial} shell'):
+                self.assertIn('serial', kinds(line))
+        self.assertEqual(kinds('adb -s "$GARNET_ADB_SERIAL" shell'), set())
+
+    def test_failed_model_query_keeps_serial_private(self):
+        with tempfile.TemporaryDirectory() as root:
+            adb = Path(root) / "adb"
+            adb.write_text('#!/bin/sh\necho "$2 offline" >&2\nexit 1\n')
+            adb.chmod(0o700)
+            helper = Path(__file__).parent / "pc/adb_device.py"
+            result = subprocess.run([sys.executable, "-I", "-B", helper],
+                                    env={**os.environ, "PATH": root, "GARNET_ADB_SERIAL": "EXAMPLE1"},
+                                    text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("EXAMPLE1", result.stdout + result.stderr)
+            self.assertIn("Cannot read the Android device model", result.stderr)
+
     def test_gitlinks_are_pins_but_files_still_get_scanned(self):
         with tempfile.TemporaryDirectory() as root, mock.patch.object(privacy_check, "ROOT", Path(root)):
             git = privacy_check.git

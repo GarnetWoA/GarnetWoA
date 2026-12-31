@@ -1,5 +1,6 @@
-# Read-only Wi-Fi/WPSS facts (garnet Android, KernelSU). Run: adb shell -T "su -c sh" < this
+# Read-only Wi-Fi/WPSS facts (garnet Android, KernelSU). Run: adb -s "$GARNET_ADB_SERIAL" shell -T "su -c sh" < this
 # No writes, no mounts, no tracing. NEVER touches qfprom nvmem.
+[ "$(getprop ro.product.device)" = garnet ] || { echo "not garnet"; exit 1; }
 echo "== remoteproc"
 for r in /sys/class/remoteproc/remoteproc*; do echo "$r $(cat $r/name 2>/dev/null) $(cat $r/state 2>/dev/null) $(cat $r/firmware 2>/dev/null)"; done
 echo "== subsys"

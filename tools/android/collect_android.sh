@@ -25,14 +25,12 @@ info() { printf '[*] %s\n' "$*" >&2; }
 command -v adb >/dev/null 2>&1 || die "adb not found in PATH"
 [ -n "${SERIAL:-}" ] || die "GARNET_ADB_SERIAL is required (or set SERIAL)"
 
-printf 'Running: adb -s %s shell getprop ro.product.device\n' "$SERIAL" >&2
 DEV="$(adb -s "$SERIAL" shell getprop ro.product.device 2>/dev/null | tr -d '\r')"
-printf 'Result: adb -s %s shell getprop ro.product.device => %s\n' "$SERIAL" "$DEV" >&2
-[ "$DEV" = garnet ] || die "ro.product.device is '$DEV', expected 'garnet' for serial '$SERIAL'; refusing"
+[ "$DEV" = garnet ] || die "ro.product.device is '$DEV', expected 'garnet'; refusing"
 
 # Root shell check (read-only probe).
 if ! adb -s "$SERIAL" exec-out "su -c 'cat /proc/version 2>/dev/null'" 2>/dev/null | head -c 64 | grep -q .; then
-  die "root shell (su) unavailable on $SERIAL"
+  die "root shell (su) unavailable"
 fi
 
 umask 077

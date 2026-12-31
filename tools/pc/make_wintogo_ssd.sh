@@ -49,7 +49,7 @@ Windows Registry Editor Version 5.00
 "Element"=hex(3):00,00,00,00,00,00,00,00
 EOF
 
-  # SanPolicy 4: internal disks stay offline, so Windows never writes to the phone's UFS.
+  # SanPolicy 4 requests offline internal disks. It cannot enforce write protection.
   hivexregedit --merge --prefix SYSTEM "$cfg/SYSTEM" <<'EOF'
 Windows Registry Editor Version 5.00
 

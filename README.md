@@ -32,8 +32,8 @@ Keep the output private. Windows on the phone signs the drivers at install time.
 
 This is experimental, unsupported work with no warranty. The project is designed
 to leave Android intact: do not flash firmware or write Android partitions, GPT,
-RPMB or persistent UEFI variables. Stock-like UFS activity is not the same as
-zero writes; see the [UFS risk analysis](docs/informes/NOUFS_WRITE_RISK.md).
+RPMB or persistent UEFI variables. Firmware can automatically repair an invalid
+GPT copy; see the [UFS risk analysis](docs/informes/NOUFS_WRITE_RISK.md).
 An unlocked bootloader is required; unlocking may erase data. Back up your device
 and understand the risks before proceeding. Windows test-signing is enabled for
 the project's test-signed drivers, reducing system security.
@@ -68,7 +68,7 @@ Updated 2026-12-31. Tested on one phone with Windows 11 25H2.
 | GPU power saving, higher clocks, x86/x64 programs | 🚧 | Power saving in development; the rest not started |
 | Internal speakers | ❌ | Bluetooth audio works |
 | Cameras, sensors, modem | ❌ | |
-| Internal storage (UFS) | ❌ | No Windows driver, on purpose: keeps Android safe |
+| Internal storage (UFS) | ❌ | Unavailable to Windows. UEFI uses it to load firmware. |
 | Start without a PC | ❌ | Would need flashing |
 
 Without the GPU driver, Windows uses its basic display driver: no acceleration,

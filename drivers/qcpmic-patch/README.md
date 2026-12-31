@@ -92,8 +92,8 @@ confirm DSDT BTN1 pin is `0xC1` (recipe G48 or equivalent).
 
 **Windows does not boot:** plug USB stick into PC, run:
 ```sh
-sudo python3 -I tools/pc/recover_qcpmic.sh   # dry run
-sudo python3 -I tools/pc/recover_qcpmic.sh --yes
+sudo bash tools/pc/recover_qcpmic.sh   # dry run
+sudo bash tools/pc/recover_qcpmic.sh --yes
 ```
 This is a one-time offline exception, pre-approved for this patch only. No other
 offline Windows modification is permitted without explicit user approval.
