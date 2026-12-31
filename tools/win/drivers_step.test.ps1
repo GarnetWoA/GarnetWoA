@@ -3,6 +3,7 @@ param($Case)
 $ErrorActionPreference = 'Stop'
 if (-not $Case) {
     $want = @{
+        'new-partial'           = '^(?!.*INSTALL (qcgpio|qcipcc|qcbt|qcwlan)).*INSTALL qcpmic .*INSTALLED: buttons\.'
         'new'                   = 'trust.*INSTALL qcgpio7280.*INSTALL ft3683touch.*INSTALL qcpmic .*INSTALL qcipcc.*INSTALL qcbt7180.*INSTALL amssstats.*INSTALL qcwlan7180.*INSTALLED: touch, buttons, battery, bluetooth, wifi\.'
         'buttons'               = '^(?!.*INSTALL (qcpmic|qcgpio7280) ).*INSTALL qcipcc.*INSTALLED: battery, bluetooth, wifi\.'
         'wifi'                  = '^(?!.*INSTALL ).*Checking: touch.*Checking: wifi.*ALL DRIVERS INSTALLED'
@@ -33,7 +34,9 @@ $code = [IO.File]::ReadAllText("$PSScriptRoot/drivers_step.ps1").Replace('functi
 [IO.File]::WriteAllText("$dir/install-drivers.ps1", 'param($KitDir, $CertThumbprint, $Package) if ($case -eq "new-fail" -and $Package -eq "qcipcc") { throw "boom" }; "INSTALL $Package ." | Out-Host')
 [IO.File]::WriteAllText("$dir/Install-GarnetWlanMac.ps1", 'param($MacFile) "MAC WRITTEN" | Out-Host')
 $global:case = $Case; $name, $global:mode, $group = $Case -split '-'
+if ($mode -eq 'partial') { [IO.File]::WriteAllText("$dir/groups.txt", 'buttons') }
 $order = 'touch', 'buttons', 'battery', 'bluetooth', 'wifi'
+if ($mode -ne 'partial') { [IO.File]::WriteAllLines("$dir/groups.txt", [string[]]$order) }
 $global:installed = if ($name -in $order) { $order[0..$order.IndexOf($name)] } else { @() }
 function Join-Path($a, $b) { "$a/$($b -replace '\\', '/')" }
 function Test-Path($LiteralPath) {

@@ -23,6 +23,11 @@ cd "$HOME/garnet-woa"
 
 For an existing clone, run `git submodule update --init --recursive`.
 
+Run `./build.sh` on Linux. Press Enter for all 21 driver packages, or enter
+`A 6` for the drivers and the optional RAM boot image. Use `./build.sh --plan`
+to preview the selection. The GPU driver is still in development.
+Keep the output private. Windows on the phone signs the drivers at install time.
+
 ## Risk and disclaimer
 
 This is experimental, unsupported work with no warranty. The project is designed

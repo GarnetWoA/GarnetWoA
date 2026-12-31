@@ -46,38 +46,28 @@ Run each block in order. Stop if a command fails.
 
    Look for compiler version `20251212`. If it differs, see [Common problems](#common-problems).
 
-2. Download the project and prepare the boot files (several GB):
+2. Download the project (several GB including build dependencies):
 
    ```bash
    git clone --recurse-submodules https://github.com/GarnetWoA/GarnetWoA.git "$HOME/garnet-woa"
    cd "$HOME/garnet-woa"
-   ./uefi/setup.sh "$HOME/garnet-boot"
    ```
 
-   Look for `DSDT.usb5.aml: OK` and no errors.
-
-3. Build the image:
+3. Start the phone in **Android**, enable Wi-Fi, Bluetooth and **USB
+   debugging**, then connect it to Linux. No Windows PC or WSL is required.
+   Run the builder as your regular user:
 
    ```bash
-   python3 -m venv "$HOME/garnet-venv"
-   "$HOME/garnet-venv/bin/pip" install -r "$HOME/garnet-boot/pip-requirements.txt"
-   UEFI_PYTHON="$HOME/garnet-venv/bin/python" ./uefi/build.sh "$HOME/garnet-boot"
-   ls -lh "$HOME/garnet-boot/Mu-garnet.img"
+   ./build.sh
    ```
 
-   The last line should list `Mu-garnet.img` with a nonzero size.
-
-4. Start the phone in **Android**, turn on **USB debugging** and connect it to
-   the PC. Then build the drivers:
-
-   ```bash
-   tools/pc/make_driver_folder.sh "$HOME/garnet-usb"
-   ```
-
-   Accept the USB debugging prompt on the phone. The script only reads its
-   Wi-Fi and Bluetooth addresses and model, and downloads the matching
-   Wi-Fi file from Xiaomi's official ROM.
-   Look for `OK: 21 driver packages`.
+4. Enter `A 6` for all drivers and UEFI. Review any proposed apt packages.
+   Accept the USB debugging prompt on the phone. The script reads the model,
+   radio addresses and board filename and downloads the matching Wi-Fi file
+   from Xiaomi's official ROM. It caches the data for this phone only.
+   Look for `OK: 21 driver packages` and `RAM boot only:` followed by the
+   path to `Mu-garnet.img`. The builder never flashes the phone or writes
+   the SSD. See [selection](DRIVER_KIT.md#selection) for partial builds.
 5. Copy the `garnet-usb` folder to the separate USB stick and eject it.
    **Don't share this folder.** It holds your phone's addresses.
 
@@ -207,7 +197,8 @@ If Windows crashes or a driver fails, [install one group at a time](DRIVER_KIT.m
   disconnect the hub and turn the phone on normally.
 - **Previous Windows drive:** with Windows off, swap drives and [boot again](#3-start-windows).
 - **Remove the drivers:** open `REMOVE_DRIVERS.cmd` on the stick and type `y`. Restart,
-  [boot again](#3-start-windows) and open it once more. Look for `ALL DRIVERS REMOVED`.
+  [boot again](#3-start-windows), open it once more and confirm again.
+  Look for `ALL DRIVERS REMOVED`.
   Use a USB mouse and keyboard.
 - **Undo optional settings:** in an administrator PowerShell window, change
   to the stick's folder and run the command below, then restart.

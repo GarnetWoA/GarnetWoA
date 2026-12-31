@@ -4,19 +4,45 @@
 #   remove_drivers.ps1 -List   only show what would be removed
 param([switch]$List)
 $ErrorActionPreference = 'Stop'
-# Reverse install order.
-$infs = 'qcwlan7180-garnet', 'qcpdsr-garnet', 'qcsubsys7280-garnet', 'qcipcrouter7280-garnet', 'qcbtfmuart7180',
-    'qcbtaddvscregistry7180', 'qcuart7180', 'qcbattminiclass8280', 'qcpmicglink8280', 'qcglink7280', 'qcrpen', 'qcipcc8280',
-    'qcpmicgpio7280', 'qcpmic7280', 'qcspmi8380', 'ft3683touch', 'qcspi8380', 'minipep', 'qcgpi7280', 'qcgpio7280'
-# Not BthMini, BTHPORT or vwifibus: those belong to Windows.
-$services = 'qcwlan', 'GarnetAmssStats', 'qcpdsr', 'qcsubsys', 'QCIPC_ROUTER', 'QcBluetooth', 'qcuart', 'qcbattminiclass',
-    'qcpmicglink', 'qcGLINK', 'QCRPEN', 'qcipcc', 'qcpmgpio', 'qcpmic', 'qcspmi', 'Ft3683Touch', 'qcspi', 'garnetminipep', 'qcGPI', 'qcgpio'
+$selected = [IO.File]::ReadAllLines("$PSScriptRoot/groups.txt")
+$known = 'touch','buttons','battery','bluetooth','wifi'
+if (!$selected.Count -or @($known | Where-Object { $_ -in $selected }).Count -ne $selected.Count) { throw 'Invalid groups.txt' }
+$full = $selected.Count -eq $known.Count
 $subject = 'CN=Garnet Test Signing'
 $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services'
 $wlan = 'C:\Windows\ServiceState\qcwlan'
-$paths = @('C:\Windows\System32\drivers\amssstats.sys*', 'C:\Windows\System32\drivers\minipep.sys', 'C:\garnet\drivers_*.txt',
-    'C:\garnet\garnet-test.cer', $wlan) + @('ft3683touch', 'garnet-driver-backup', 'garnet-kit', 'minipep', 'qcbt7180', 'qcipcc',
-    'qcipcrouter7280', 'qcpdsr', 'qcpmic', 'qcsubsys7280', 'qcwlan7180' | ForEach-Object { "C:\drivers\$_" })
+# Reverse install order. Keep shared backups and signing keys on partial removal.
+$infs = @()
+$services = @()
+$paths = @($selected | ForEach-Object { "C:\garnet\drivers_$_.txt" })
+if ($full) { $paths += 'C:\garnet\garnet-test.cer','C:\drivers\garnet-driver-backup' }
+if ('wifi' -in $selected) {
+    $infs += 'qcwlan7180-garnet','qcpdsr-garnet','qcsubsys7280-garnet','qcipcrouter7280-garnet'
+    $services += 'qcwlan','GarnetAmssStats','qcpdsr','qcsubsys','QCIPC_ROUTER'
+    $paths += $wlan,'C:\Windows\System32\drivers\amssstats.sys*','C:\drivers\qcipcrouter7280','C:\drivers\qcpdsr','C:\drivers\qcsubsys7280','C:\drivers\qcwlan7180'
+}
+if ('bluetooth' -in $selected) {
+    $infs += 'qcbtfmuart7180','qcbtaddvscregistry7180','qcuart7180'
+    $services += 'QcBluetooth','qcuart'
+    $paths += 'C:\drivers\qcbt7180'
+}
+if ('battery' -in $selected) {
+    if ('wifi' -notin $selected -and (Test-Path -LiteralPath "$svcKey\qcwlan")) { throw 'Remove Wi-Fi before battery.' }
+    $infs += 'qcbattminiclass8280','qcpmicglink8280','qcglink7280','qcrpen','qcipcc8280'
+    $services += 'qcbattminiclass','qcpmicglink','qcGLINK','QCRPEN','qcipcc'
+    $paths += 'C:\drivers\garnet-kit','C:\drivers\qcipcc'
+}
+if ('buttons' -in $selected) {
+    $infs += 'qcpmicgpio7280','qcpmic7280','qcspmi8380'
+    $services += 'qcpmgpio','qcpmic','qcspmi'
+    $paths += 'C:\drivers\qcpmic'
+}
+if ('touch' -in $selected) {
+    if ('bluetooth' -notin $selected -and (Test-Path -LiteralPath "$svcKey\QcBluetooth")) { throw 'Remove Bluetooth before touch.' }
+    $infs += 'ft3683touch','qcspi8380','minipep','qcgpi7280','qcgpio7280'
+    $services += 'Ft3683Touch','qcspi','garnetminipep','qcGPI','qcgpio'
+    $paths += 'C:\Windows\System32\drivers\minipep.sys','C:\drivers\ft3683touch','C:\drivers\minipep'
+}
 $log = Join-Path $PSScriptRoot 'results'
 
 function Get-Packages {
@@ -26,6 +52,7 @@ function Get-Packages {
 function Get-Services { $services | Where-Object { Test-Path -LiteralPath "$svcKey\$_" } }
 function Get-Loaded { @(Get-CimInstance Win32_SystemDriver | Where-Object { $_.Name -in $services -and $_.State -ne 'Stopped' } | ForEach-Object Name) }
 function Get-Certs {
+    if (-not $full) { return }
     foreach ($store in 'My', 'Root', 'TrustedPublisher') {
         Get-ChildItem "Cert:\LocalMachine\$store" -ErrorAction SilentlyContinue | Where-Object { $_.Subject -eq $subject } |
             ForEach-Object { [pscustomobject]@{ Store = $store; Cert = $_ } }
@@ -52,9 +79,9 @@ New-Item -ItemType Directory -Path $log -Force | Out-Null
 Start-Transcript -Path (Join-Path $log 'remove.txt') -Append | Out-Null
 try {
     Show-Found
+    Write-Host "Selected: $($selected -join ', '). Use a USB mouse and keyboard." -ForegroundColor Yellow
+    if ((Read-Host 'Remove all selected drivers including dependencies? (y/N)') -ne 'y') { Stop-Here 'Cancelled. Nothing was changed.' Yellow }
     if (Get-Loaded) {
-        Write-Host "`nTouch, buttons, battery, Bluetooth and Wi-Fi will stop working. Use a USB mouse and keyboard." -ForegroundColor Yellow
-        if ((Read-Host 'Remove all the drivers of this project? (y/N)') -ne 'y') { Stop-Here 'Cancelled. Nothing was changed.' Yellow }
         foreach ($s in Get-Services) { Set-ItemProperty -LiteralPath "$svcKey\$s" -Name Start -Value 4 -Type DWord }
         Stop-Here 'RUN 1 FINISHED: drivers disabled. Restart Windows, start the same image with fastboot boot and open REMOVE_DRIVERS.cmd again.' Green
     }
@@ -69,7 +96,7 @@ try {
         sc.exe delete $s | Out-Host
         if ($LASTEXITCODE) { throw "sc delete $s failed ($LASTEXITCODE)" }
     }
-    if (Test-Path -LiteralPath $wlan) {
+    if ('wifi' -in $selected -and (Test-Path -LiteralPath $wlan)) {
         # The Wi-Fi driver leaves this folder read-only, also for administrators.
         takeown.exe /f $wlan /a /r | Out-Null
         icacls.exe $wlan /grant '*S-1-5-32-544:(OI)(CI)F' /t | Out-Null

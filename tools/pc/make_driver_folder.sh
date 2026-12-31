@@ -1,21 +1,38 @@
 #!/usr/bin/env bash
-# Build every driver and collect what the phone needs in one folder for a USB stick.
-#   tools/pc/make_driver_folder.sh OUT_DIR
-# The phone must be in Android with USB debugging on; root is not needed. It is only read: the Wi-Fi and
+# Collect selected driver groups in one folder for a USB stick.
+#   tools/pc/make_driver_folder.sh OUT_DIR [touch buttons battery bluetooth wifi]
+# For radios, use Android with USB debugging on; root is not needed. It is only read: the Wi-Fi and
 # Bluetooth addresses and the name of its Wi-Fi board file, which comes from Xiaomi's official ROM.
 # This data stays in ~/garnet-phone-data (or $GARNET_DATA) and is reused next time.
 # OUT_DIR holds your addresses and Qualcomm files: do not share it.
 set -euo pipefail
 umask 077
 die() { echo "ERROR: $*" >&2; exit 1; }
-[ $# = 1 ] || { sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 1; }
+[ $# -ge 1 ] || { sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 1; }
 repo=$(cd "$(dirname "$0")/../.." && pwd)
+[[ -n $1 && ! -L $1 ]] || die 'use a new output directory'
 out=$(realpath -m -- "$1")
+shift
+if (($# == 0)); then set -- touch buttons battery bluetooth wifi; fi
+packages=()
+wifi=false; bt=false; compile=false
+for group in "$@"; do
+  case $group in
+    touch) packages+=(qcgpio7280 qcgpi7280 minipep qcspi8380 ft3683touch); compile=true;;
+    buttons) packages+=(qcspmi8380 qcpmic qcpmicgpio7280);;
+    battery) packages+=(qcipcc qcrpen qcglink7280 qcpmicglink8280 qcbattminiclass8280);;
+    bluetooth) packages+=(qcuart7180 qcbtaddvscregistry7180 qcbt7180); bt=true;;
+    wifi) packages+=(qcipcrouter7280 qcsubsys7280 qcpdsr amssstats qcwlan7180); wifi=true; compile=true;;
+    *) die "unknown group: $group";;
+  esac
+done
+if $wifi && [[ " $* " != *' battery '* ]]; then die 'wifi needs battery'; fi
+if $bt && [[ " $* " != *' touch '* ]]; then die 'bluetooth needs touch'; fi
 data=${GARNET_DATA:-$HOME/garnet-phone-data}
 case $repo in *[[:space:]]*) die "move the project to a folder without spaces: $repo" ;; esac
 [ ! -e "$out" ] || die "$out exists; delete it or choose another folder"
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || die "Python 3.11 or later is needed"
-for t in cabextract curl 7z; do command -v $t >/dev/null || die "missing program: $t"; done
+python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' || die "Python 3.11 or later is needed"
+for t in cabextract curl; do command -v $t >/dev/null || die "missing program: $t"; done
 
 # Checked 2026-12-22: the same files as in OS3.0.304.0 on a global phone.
 rom=https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS3.0.2.0.WNRMIXM/garnet_global_images_OS3.0.2.0.WNRMIXM_20251222.0000.00_16.0_global_fa53491ef8.tgz
@@ -28,9 +45,11 @@ b555cfeb2c12a95cb56756227f878b20e7a3c55bf3d8ab4cc2cf5d645df457d4 bd_n16u.bin
 7487b67aac99ab16d209ec5d82d86435329454db9ae55c9adb23e4a3abb796ec bd_n16ui.bin
 8e501ffc8f85ac0c12e630567c889c1abc86077f4118e6e81febe226a9fe8d47 bd_n16uj.bin'
 
-mkdir -p "$data"
 board=$data/bd_n16g.bin
-if [ ! -s "$board" ] || [ ! -s "$data/wifi_mac.txt" ] || [ ! -s "$data/bt_mac.txt" ]; then
+read_wifi=false
+if $wifi && [[ ! -s $board || ! -s $data/wifi_mac.txt ]]; then read_wifi=true; fi
+if $read_wifi || { $bt && [[ ! -s $data/bt_mac.txt ]]; }; then
+  mkdir -p "$data"
   command -v adb >/dev/null || die "missing program: adb"
   serial=${GARNET_ADB_SERIAL:-$(adb devices | awk '$2 == "device" { print $1 }')}
   [ -n "$serial" ] && [ "$(wc -w <<<"$serial")" = 1 ] ||
@@ -43,9 +62,11 @@ if [ ! -s "$board" ] || [ ! -s "$data/wifi_mac.txt" ] || [ ! -s "$data/bt_mac.tx
       die "cannot read the $1 address; turn Wi-Fi and Bluetooth on in Android and run this again"
     echo "${2^^}" > "$data/$3"
   }
+  if $bt && [[ ! -s $data/bt_mac.txt ]]; then save_mac Bluetooth "$(shell 'settings get secure bluetooth_address')" bt_mac.txt; fi
+fi
+if $read_wifi; then
+  command -v 7z >/dev/null || die "missing program: 7z"
   save_mac Wi-Fi "$(shell 'dumpsys wifi' | sed -n 's/^.*wifi_sta_factory_mac_address=//p' | head -1)" wifi_mac.txt
-  save_mac Bluetooth "$(shell 'settings get secure bluetooth_address')" bt_mac.txt
-
   # Each regional model has its own board file: take the one Android loaded in this start. The kit
   # expects it under the name bd_n16g.bin.
   name=$(shell 'logcat -d -b all' | grep -aoE 'adrastea/bd_[a-z0-9]+\.bin' | tail -1) ||
@@ -65,14 +86,32 @@ if [ ! -s "$board" ] || [ ! -s "$data/wifi_mac.txt" ] || [ ! -s "$data/bt_mac.tx
   mv "$tmp/$file" "$board"
 fi
 
-bash "$repo/tools/kmdf_toolchain/setup.sh"
-part=$out.part; rm -rf "$part"; mkdir -p "$part"
-GARNET_WLAN_MAC=$(<"$data/wifi_mac.txt") GARNET_BT_MAC=$(<"$data/bt_mac.txt") \
-  python3 "$repo/tools/qc-drivers/build.py" --firmware-dir "$data" --out-dir "$part/kit" > "$out.log" 2>&1 ||
-  { tail -20 "$out.log" >&2; die "driver build failed; full log: $out.log"; }
+if $wifi; then
+  grep -q "^$(sha256sum < "$board" | cut -d' ' -f1) " <<<"$boards" || die 'unknown cached board file'
+  GARNET_WLAN_MAC=$(<"$data/wifi_mac.txt")
+  [[ -n $GARNET_WLAN_MAC ]] || die 'missing Wi-Fi address'
+  export GARNET_WLAN_MAC
+fi
+if $bt; then
+  GARNET_BT_MAC=$(<"$data/bt_mac.txt")
+  [[ -n $GARNET_BT_MAC ]] || die 'missing Bluetooth address'
+  export GARNET_BT_MAC
+fi
+if $compile; then bash "$repo/tools/kmdf_toolchain/setup.sh"; fi
+mkdir -p "$(dirname "$out")"
+part=$(mktemp -d "$out.part.XXXXXXXX")
+log=$(mktemp "$out.log.XXXXXXXX")
+echo "Build log: $log"
+printf '%s\n' "$@" > "$part/groups.txt"
+for package in "${packages[@]}"; do
+  echo "Building $package"
+  python3 -I "$repo/tools/qc-drivers/build.py" --package "$package" --firmware-dir "$data" --out-dir "$part/kit" >> "$log" 2>&1 ||
+    { tail -20 "$log" >&2; die "driver build failed; full log: $log"; }
+done
 for f in DRIVERS.cmd drivers_step.ps1 install-drivers.ps1 Install-GarnetAmssStats.ps1 Install-GarnetWlanMac.ps1 \
          REMOVE_DRIVERS.cmd remove_drivers.ps1 GARNET.cmd first_run.ps1 garnet_settings.ps1; do
   cp "$repo/tools/win/$f" "$part/"
 done
-mv "$part" "$out"
+mv -Tn "$part" "$out"
+[[ ! -e $part ]] || die "destination exists: $out"
 echo "OK: $(ls "$out/kit" | wc -l) driver packages. Copy this folder to the USB stick: $out"

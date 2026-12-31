@@ -33,6 +33,9 @@ $groups = @(
         @{ Package = 'amssstats' }
         @{ Package = 'qcwlan7180'; Inf = 'qcwlan7180-garnet.inf'; Id = 'QCOM0A28' }) }
 )
+$selected = [IO.File]::ReadAllLines("$PSScriptRoot/groups.txt")
+$groups = @($groups | Where-Object { $_.Name -in $selected })
+if (!$groups.Count -or $groups.Count -ne $selected.Count) { throw 'Invalid groups.txt. Copy the complete USB folder.' }
 $pending = 'HKLM:\SOFTWARE\GarnetRestartPending'  # volatile key: gone after a restart, whatever the clock says
 $subject = 'CN=Garnet Test Signing'
 $log = Join-Path $PSScriptRoot 'results'

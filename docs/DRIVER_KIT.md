@@ -5,11 +5,23 @@ The kit downloads pinned Qualcomm packages, applies declarative edits and builds
 
 | Script | What it does |
 |---|---|
-| `tools/pc/make_driver_folder.sh OUT` | Everything on Linux: reads the phone's data, prepares the toolchain, builds the kit, collects the Windows scripts |
+| `./build.sh` | Linux menu: choose groups, prepare dependencies, build a USB folder and optionally UEFI |
+| `tools/pc/make_driver_folder.sh OUT` | Build all groups with prerequisites already installed |
 | `tools/qc-drivers/build.py` | Builds the kit only (`--package NAME`, `--help`) |
-| `tools/win/DRIVERS.cmd` | Everything on Windows: certificate, all drivers, check after the restart |
-| `tools/win/REMOVE_DRIVERS.cmd` | Removes all of it: disables the drivers, and deletes them after a restart (`-List` on the `.ps1` only shows them) |
+| `tools/win/DRIVERS.cmd` | Windows on the phone: personal test certificate, selected drivers, check after restart |
+| `tools/win/REMOVE_DRIVERS.cmd` | Remove the groups in `groups.txt`, including dependencies; partial removal retains the shared key and backups |
 | `tools/win/install-drivers.ps1` | Signs and installs packages only |
+
+## Selection
+
+Run `./build.sh --all` for drivers, `./build.sh --all --uefi` for both,
+or `./build.sh touch,buttons` for a subset. Prefix the selection with
+`--plan` to preview without downloads. Bluetooth includes touch for miniPEP;
+Wi-Fi includes battery for GLINK. These are whole installation groups.
+Use a new `GARNET_OUT` for each USB folder and a new `GARNET_BOOT` for each
+UEFI build. Use a separate `GARNET_DATA` per phone. Never edit `groups.txt`.
+Removing Bluetooth or Wi-Fi with its kit also removes the included groups,
+even if installed earlier. Review the list before confirming.
 
 ## Signing
 

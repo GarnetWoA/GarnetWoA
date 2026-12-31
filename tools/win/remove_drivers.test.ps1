@@ -3,6 +3,7 @@ param($Case)
 $ErrorActionPreference = 'Stop'
 if (-not $Case) {
     $want = @{
+        'partial'  = '^(?!.*(oem2.inf|SC delete qcwlan)).*PNP /delete-driver oem1.inf.*SC delete qcgpio'
         'list'     = '^(?!.*(DISABLE|PNP|SC |DEL)).*oem1.inf=qcgpio7280.inf.*$'
         'no'       = '^(?!.*(DISABLE|PNP|SC |DEL)).*Cancelled'
         'loaded'   = '^(?!.*(PNP|SC |DEL|DISABLE BthMini)).*DISABLE qcwlan.*DISABLE qcgpio.*RUN 1 FINISHED'
@@ -21,7 +22,10 @@ if (-not $Case) {
 }
 $global:case = $Case; $global:done = $false; $global:LASTEXITCODE = 0
 $code = [IO.File]::ReadAllText("$PSScriptRoot/remove_drivers.ps1") -replace '\[Microsoft\.Win32\.Registry\].*Close\(\)', "'KEY' | Out-Host"
-$file = Join-Path ([IO.Path]::GetTempPath()) "garnet-remove-$PID.ps1"
+$dir = [IO.Directory]::CreateDirectory((Join-Path ([IO.Path]::GetTempPath()) "garnet-remove-$PID")).FullName
+$file = Join-Path $dir 'remove.ps1'
+if ($case -eq 'partial') { [IO.File]::WriteAllText("$dir/groups.txt", 'touch') }
+else { [IO.File]::WriteAllLines("$dir/groups.txt", [string[]]('touch','buttons','battery','bluetooth','wifi')) }
 [IO.File]::WriteAllText($file, $code)
 function Split-Path($Path, [switch]$Leaf) { ($Path -split '[\\/]')[-1] }
 function Test-Path($LiteralPath) {
@@ -37,4 +41,4 @@ function Read-Host($p) { if ($p -like 'Remove all*' -and $case -ne 'no') { 'y' }
 function pnputil.exe { "PNP $args"; $global:LASTEXITCODE = switch ($case) { 'reboot' { 3010 } 'fail' { 5 } default { 0 } }; if ($args[0] -eq '/scan-devices') { $global:done = $true } }
 function sc.exe { "SC $args"; $global:LASTEXITCODE = 0 }
 function takeown.exe { } function icacls.exe { }
-try { & $file -List:($case -eq 'list') } finally { [IO.File]::Delete($file) }
+try { & $file -List:($case -eq 'list') } finally { [IO.Directory]::Delete($dir, $true) }
