@@ -18,7 +18,7 @@ The kit downloads pinned Qualcomm packages, applies declarative edits and builds
 - `.cer` = public certificate only. Import it into `LocalMachine\Root` and `LocalMachine\TrustedPublisher`; it can be shared.
 - `.pfx` (or `.key`/`.pem`) = private key. Never commit, publish or share it, and never put its password in scripts, docs, command lines or shell history. `.gitignore` excludes `*.cer`, `*.pfx`, `*.key`, `*.pem`. `-PfxPath` asks for the password interactively.
 - `DRIVERS.cmd` creates the certificate on the phone and trusts it, so no private key leaves it. It is valid 2020–2040 because the phone clock can start in 2024.
-- Catalogs: the installer builds them with `New-FileCatalog -CatalogVersion 2.0` (`Inf2Cat.exe` if present) and signs each SYS and the `.cat`. A `New-FileCatalog` catalog is a generic file catalog, not an `Inf2Cat` driver catalog: [catalog acceptance](../drivers/minipep/INSTALL.md#catalog-acceptance).
+- Catalogs: the installer builds them with `New-FileCatalog -CatalogVersion 2.0` (`Inf2Cat.exe` if present) and signs each SYS and the `.cat`. A `New-FileCatalog` catalog is a generic file catalog, not an `Inf2Cat` driver catalog: [catalog acceptance](https://github.com/GarnetWoA/GarnetPower/blob/main/INSTALL.md#catalog-acceptance).
 - Qualcomm packages: patched SYS/INF are rebuilt by each user and signed with that user's certificate on their own Windows; nothing patched is redistributed ([ADR 0003](adr/0003-reproducible-driver-kit.md)). Unmodified packages keep their Microsoft signature.
 
 ## Phone data
@@ -75,7 +75,7 @@ The kit also fetches these and the installer adds them as published (Microsoft-s
 | Battery: miniclass | `qcbattminiclass8280` |
 | Bluetooth registry | `qcbtaddvscregistry7180` |
 
-SPI also needs the project's [miniPEP driver](../drivers/minipep/INSTALL.md); the kit builds it and the touch driver from `drivers/`, and installs miniPEP before `qcspi8380`. Battery checks: [battery setup](informes/WIN_BATTERY.md). Do not install the `qcsubsys8280` / ADSP packages.
+SPI also needs the project's [miniPEP driver](https://github.com/GarnetWoA/GarnetPower/blob/main/INSTALL.md); the kit builds it and the touch driver from `drivers/`, and installs miniPEP before `qcspi8380`. Battery checks: [battery setup](informes/WIN_BATTERY.md). Do not install the `qcsubsys8280` / ADSP packages.
 
 ## Wi-Fi extras
 
@@ -91,7 +91,7 @@ SPI also needs the project's [miniPEP driver](../drivers/minipep/INSTALL.md); th
 
 ## Manual source downloads
 
-These are pinned upstream source links, not endorsements of alternate versions. Hashes and package provenance: [`tools/qc-drivers/sources.json`](../tools/qc-drivers/sources.json) and [`docs/informes/QC_DRIVER_PROVENANCE.md`](informes/QC_DRIVER_PROVENANCE.md).
+These are pinned upstream source links, not endorsements of alternate versions. Hashes and package provenance: [`tools/qc-drivers/sources.json`](https://github.com/GarnetWoA/GarnetDriverKit/blob/main/sources.json) and [`docs/informes/QC_DRIVER_PROVENANCE.md`](informes/QC_DRIVER_PROVENANCE.md).
 
 | Package | Pinned download |
 |---|---|

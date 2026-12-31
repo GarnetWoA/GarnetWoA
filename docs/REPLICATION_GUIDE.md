@@ -18,7 +18,7 @@ Read the mandatory [safety rules](../AGENTS.md#safety) before proceeding; see al
 
 ## 1. Build
 
-Public setup and build: [UEFI instructions](../uefi/README.md). In the maintainer build tree, `Silicium-ACPI/Platforms/Xiaomi/garnet/` is untracked in its submodule, so a submodule checkout does not restore it. Do not pass `-c` or `-u` to the upstream build script. Recipe evidence: the private per-boot image history.
+Public setup and build: [UEFI instructions](https://github.com/GarnetWoA/UEFI-Garnet/blob/main/README.md). In the maintainer build tree, `Silicium-ACPI/Platforms/Xiaomi/garnet/` is untracked in its submodule, so a submodule checkout does not restore it. Do not pass `-c` or `-u` to the upstream build script. Recipe evidence: the private per-boot image history.
 
 ## 2. Images and boot
 
@@ -116,8 +116,8 @@ Logs on the data stick: `results\before.txt`, `apply.txt`, `after.txt`, `problem
 Installation: [INSTALL.md, section 6](INSTALL.md#6-install-the-drivers).
 Package generation and signing reference: [DRIVER_KIT.md](DRIVER_KIT.md).
 After staging a driver by hand always run `Write-VolumeCache C`: a BSOD can lose unflushed USB writes.
-Subsystem-specific hazards and design: [miniPEP](../drivers/minipep/INSTALL.md) ·
-[touch](../drivers/ft3683touch/INSTALL.md).
+Subsystem-specific hazards and design: [miniPEP](https://github.com/GarnetWoA/GarnetPower/blob/main/INSTALL.md) ·
+[touch](https://github.com/GarnetWoA/FT3683Touch/blob/main/INSTALL.md).
 
 ## 5. Peripherals
 
@@ -129,7 +129,7 @@ Device IDs and dependencies by subsystem.
 - **Buttons/Vol+:** power/vol− via `PM01` PON pins. Vol+ (PM6450 GPIO1, pin `0xC1`) needs the patched `qcpmic7280`: `drivers/qcpmic-patch/README.md`.
 - **Battery (ADSP path):** UEFI ADSP PIL (`FULL_ADSP` from `modem_a`) + IPCC/GLINK/PMIC GLINK. Firmware: `docs/informes/ADSP_LOAD_PLAN.md`; Windows chain/registry/rollback: `docs/informes/WIN_BATTERY.md`; patched qcipcc `drivers/qcipcc-patch/README.md`; PMIC `drivers/qcpmic-patch/README.md`. GLINK is the kit's `qcglink7280` package, installed by `tools/win/install-drivers.ps1` ([driver kit](DRIVER_KIT.md)). Do not enable qcsubsys/qcpil (restarts the UEFI-loaded ADSP; qcpil package deleted 2026-12-08).
 - **BT:** package `drivers/qcbt7180_garnet/README.md`; hardware `docs/informes/BT_HW_FACTS.md`.
-- **Wi-Fi:** use an image built from [`uefi/`](../uefi/README.md) (WPSS/SMMU/DSDT recipe), qcGLINK SMP2P configuration, qcsubsys .4408, PDSR and `GarnetAmssStats` as specified in `docs/informes/WIFI_WCN399X_PLAN.md`. Build and install `qcwlan7180` and `amssstats` with the [driver kit](DRIVER_KIT.md). Package includes the garnet `bdwlan.bin`; G79 ETL confirms DriverStore read, no separate BDF copy. Set `GARNET_WLAN_MAC` privately before building; the kit installer writes it where the driver reads it, effective next boot (`docs/informes/MAC_AUTOSOURCE.md`). Do not reuse another device's address.
+- **Wi-Fi:** use an image built from [`uefi/`](https://github.com/GarnetWoA/UEFI-Garnet/blob/main/README.md) (WPSS/SMMU/DSDT recipe), qcGLINK SMP2P configuration, qcsubsys .4408, PDSR and `GarnetAmssStats` as specified in `docs/informes/WIFI_WCN399X_PLAN.md`. Build and install `qcwlan7180` and `amssstats` with the [driver kit](DRIVER_KIT.md). Package includes the garnet `bdwlan.bin`; G79 ETL confirms DriverStore read, no separate BDF copy. Set `GARNET_WLAN_MAC` privately before building; the kit installer writes it where the driver reads it, effective next boot (`docs/informes/MAC_AUTOSOURCE.md`). Do not reuse another device's address.
 
 ## 6. PC ↔ Windows link
 

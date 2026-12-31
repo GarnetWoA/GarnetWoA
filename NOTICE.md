@@ -33,7 +33,7 @@ Xiaomi table text. Its Intel ACPICA disassembler banner is generated metadata.
 
 ## Driver and diagnostic sources
 
-[FT3683Touch donor](drivers/ft3683touch/NOTICE.md): the driver derives from
+[FT3683Touch donor](https://github.com/GarnetWoA/FT3683Touch/blob/main/NOTICE.md): the driver derives from
 `qaz6750/FT3658-Touch` and its MIT-licensed lineage. Copyright attribution and
 license details are in that notice; project-authored modifications remain
 separate.

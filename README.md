@@ -4,17 +4,24 @@ Experimental Windows 11 ARM64 (25H2) port for the Xiaomi Redmi Note 13 Pro 5G
 (`garnet`, SM7435). Windows runs from an external USB drive. Mu-Silicium UEFI is
 loaded into RAM with `fastboot boot` and is never flashed.
 
-Touch, buttons, battery, Bluetooth and Wi-Fi work with the drivers in this
-repository. GPU acceleration (Direct3D 11 and 12, Vulkan, OpenGL), brightness and
-120 Hz also work on the test phone, with a driver that is not published yet.
+The [installation guide](docs/INSTALL.md) covers touch, buttons, battery,
+Bluetooth and Wi-Fi. Windows uses its basic display driver with this setup.
+The [GPU source repositories](#graphics) are public. The accelerated driver
+tested on the phone requires additional inputs and has no installable release.
 
 ## Quick start
 
 **[Start here: run Windows from a USB SSD](docs/INSTALL.md)**
 
-Follow one page from Linux setup to the Windows desktop. Read the driver
-limits before erasing a disk. One command builds the drivers and a double click
-installs them.
+Read the risks and driver limits before erasing a disk. Clone the integration
+repository with its five pinned submodules:
+
+```bash
+git clone --recurse-submodules https://github.com/GarnetWoA/GarnetWoA.git "$HOME/garnet-woa"
+cd "$HOME/garnet-woa"
+```
+
+For an existing clone, run `git submodule update --init --recursive`.
 
 ## Risk and disclaimer
 
@@ -28,10 +35,10 @@ the project's test-signed drivers, reducing system security.
 
 ## Status
 
-Updated 2026-12-28, tested on one phone with Windows 11 25H2.
+Updated 2026-12-31. Tested on one phone with Windows 11 25H2.
 
 - ✅ works by following the guide
-- 🔒 works on the test phone; its driver is **not published yet**
+- 🧪 tested with the experimental GPU driver; unavailable in the standard installation
 - 🚧 not finished
 - ❌ does not work, not planned
 
@@ -47,12 +54,12 @@ Updated 2026-12-28, tested on one phone with Windows 11 25H2.
 | Bluetooth | ✅ | Audio and PAN included |
 | Wi-Fi | ✅ | 2.4 and 5 GHz |
 | USB | ✅ | USB 2.0: storage, input, hubs, passive USB-C to USB adapter |
-| GPU: desktop, Direct3D 11, Vulkan | 🔒 | Own WDDM driver for the Adreno 710, loaded by Windows at boot; Direct3D feature level 11_0; recovers when a GPU job hangs |
-| Brightness | 🔒 | From Windows settings. Night light has no effect with the current driver |
-| 60, 90 and 120 Hz | 🔒 | From Windows settings |
-| Direct3D 12 | 🔒 | Installed with the driver, for ARM64 programs; feature level 11_0 |
-| OpenGL | 🔒 | Version 4.6 for ARM64 programs; Khronos sample: 1,752 passed, 298 unsupported, 0 failed. Full conformance untested |
-| Lower resolutions | 🔒 | 1080x2400 and 720x1600, from Windows settings |
+| GPU: desktop, Direct3D 11, Vulkan | 🧪 | Own WDDM driver for the Adreno 710, loaded by Windows at boot; Direct3D feature level 11_0; recovers when a GPU job hangs |
+| Brightness | 🧪 | From Windows settings. Night light has no effect with the current driver |
+| 60, 90 and 120 Hz | 🧪 | From Windows settings |
+| Direct3D 12 | 🧪 | Installed with the driver, for ARM64 programs; feature level 11_0 |
+| OpenGL | 🧪 | Version 4.6 for ARM64 programs; Khronos sample: 1,752 passed, 298 unsupported, 0 failed. Full conformance untested |
+| Lower resolutions | 🧪 | 1080x2400 and 720x1600, from Windows settings |
 | GPU power saving, higher clocks, x86/x64 programs | 🚧 | Power saving in development; the rest not started |
 | Internal speakers | ❌ | Bluetooth audio works |
 | Cameras, sensors, modem | ❌ | |
@@ -64,15 +71,29 @@ fixed brightness and refresh rate. Hardware support is not guaranteed on another
 installation, and the boot image alone does not include the drivers. Evidence
 and limits: [current status](docs/STATUS.md).
 
-## Repository
+## Components
 
-| Path | Contents |
-|---|---|
-| [uefi](uefi/README.md) | Pinned firmware patch series and build instructions |
-| `drivers/` | Project drivers and patch notes; the [driver kit](docs/DRIVER_KIT.md) builds and installs them |
-| [tools](tools/android/README.md) | PC, Windows and read-only Android utilities |
-| [docs](docs/INDEX.md) | Status, replication, research and decisions |
-| [GLOSSARY.md](GLOSSARY.md) | Project terminology |
+The [driver kit guide](docs/DRIVER_KIT.md) explains what the installer
+downloads, builds and signs. Use the pinned revisions for installation.
+
+| Repository | Path in this checkout | Purpose |
+|---|---|---|
+| [UEFI-Garnet](https://github.com/GarnetWoA/UEFI-Garnet) | `uefi/` | G107 RAM boot recipe |
+| [GarnetKit](https://github.com/GarnetWoA/GarnetKit) | `tools/kmdf_toolchain/` | ARM64 driver build tools for Linux |
+| [GarnetDriverKit](https://github.com/GarnetWoA/GarnetDriverKit) | `tools/qc-drivers/` | Driver sources, checksums and packaging rules |
+| [GarnetPower](https://github.com/GarnetWoA/GarnetPower) | `drivers/minipep/` | Power management plugin for the SPI stack |
+| [FT3683Touch](https://github.com/GarnetWoA/FT3683Touch) | `drivers/ft3683touch/` | Touchscreen driver |
+
+## Graphics
+
+These are separate development repositories. The test phone used G112 and
+WDDM 0.0.102.0. The public G107 recipe does not provide that configuration.
+Proprietary firmware and device captures are excluded.
+
+- [Adreno710-KMD](https://github.com/GarnetWoA/Adreno710-KMD) — WDDM kernel driver and display support.
+- [Adreno710-Mesa](https://github.com/GarnetWoA/Adreno710-Mesa) — Mesa patches and Turnip build scripts.
+- [Adreno710-D3D11](https://github.com/GarnetWoA/Adreno710-D3D11) — ARM64 Direct3D 11 driver.
+- [Adreno710-D3D12](https://github.com/GarnetWoA/Adreno710-D3D12) — ARM64 Direct3D 12 driver.
 
 ## Documentation and agents
 
@@ -92,7 +113,7 @@ Contributors: activate the publication hook with `git config core.hooksPath .git
 - [Mesa](https://www.mesa3d.org/) (Turnip, Zink), [DXVK](https://github.com/doitsujin/dxvk),
   [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton) through the
   [D-Ogi fork](https://github.com/D-Ogi/vkd3d-proton), and Triton (Turing Software),
-  the base of the user-mode part of the unpublished GPU driver.
+  the foundations of the user-mode graphics drivers.
 - [qdl](https://github.com/linux-msm/qdl) contributors for the diagnostic
   capture tool; this project uses an audited local build.
 

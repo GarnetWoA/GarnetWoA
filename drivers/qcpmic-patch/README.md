@@ -72,7 +72,7 @@ Installed 2026-11-29: DriverStore `qcpmic7280.inf_arm64_ca2ef756af4c6126\qcpmic7
 Backups in that dir: `qcpmic7280.sys.orig` and `qcpmic7280.sys.old` (= original `541b974b…`).
 
 ## Activate (UEFI image requirement)
-Requires an image built from [`uefi/`](../../uefi/README.md), or any image whose DSDT BTN1 `GpioInt` pin is `0x00C1`.
+Requires an image built from [`uefi/`](https://github.com/GarnetWoA/UEFI-Garnet/blob/main/README.md), or any image whose DSDT BTN1 `GpioInt` pin is `0x00C1`.
 Without it BTN1 stays on `0x00C0` (PMK8350 RTC alarm) → patch is harmless but vol+ does not work.
 
 ```sh

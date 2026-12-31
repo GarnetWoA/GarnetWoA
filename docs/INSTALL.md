@@ -49,7 +49,7 @@ Run each block in order. Stop if a command fails.
 2. Download the project and prepare the boot files (several GB):
 
    ```bash
-   git clone https://github.com/Scarpy19/garnet-woa.git "$HOME/garnet-woa"
+   git clone --recurse-submodules https://github.com/GarnetWoA/GarnetWoA.git "$HOME/garnet-woa"
    cd "$HOME/garnet-woa"
    ./uefi/setup.sh "$HOME/garnet-boot"
    ```

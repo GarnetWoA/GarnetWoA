@@ -1,6 +1,6 @@
 # Qualcomm driver provenance
 
-URLs, versions of CABs and every CAB/file SHA-256 live in [`sources.json`](../../tools/qc-drivers/sources.json); the kit downloads and verifies from there. This page holds only what that file does not say: how each source was identified and which alternates failed.
+URLs, versions of CABs and every CAB/file SHA-256 live in [`sources.json`](https://github.com/GarnetWoA/GarnetDriverKit/blob/main/sources.json); the kit downloads and verifies from there. This page holds only what that file does not say: how each source was identified and which alternates failed.
 Redistribution of the binaries is not authorized. Base repository: WOA-Project/Qualcomm-Reference-Drivers at `ad6e4728`.
 
 ## Patched packages
