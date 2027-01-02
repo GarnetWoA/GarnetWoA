@@ -52,8 +52,9 @@ DT values (OBSERVED `garnet.dts`): SMEM `0x80900000/0x200000`; ADSP GLINK remote
 
 ## 7. Values Windows gives
 
-- OBSERVED (25H2, boot 2026-12-26 02:25:05, on battery): `root\wmi` `BatteryStatus.DischargeRate` is always 0; `PowerOnline` and `RemainingCapacity` are right. Measure drain by capacity over minutes (`collect/gpu/power/2026-12-26-heat/heat.ps1`). The phone also feeds the USB SSD and the hub: the figure includes them.
+- OBSERVED (25H2, boot 2026-12-26 02:25:05, on battery): `root\wmi` `BatteryStatus.DischargeRate` is always 0; `PowerOnline` is right; `RemainingCapacity` lags (below). The phone also feeds the USB SSD and the hub: the figure includes them.
 - Static: the miniclass copies state, capacity, voltage and rate unchanged from opcode `0x01`. The ADSP does compute a rate for that opcode (OBSERVED in its code), positive while discharging; Windows expects a negative one, so the value may show up in `ChargeRate` instead of `DischargeRate` (INFERRED). Capacity probably moves in 1 % steps, about 189 mWh (INFERRED): short measurements by capacity prove little.
+- Static, 2027-01-02 (`collect/windows/2027-01-02-battery-cause/README.md`): the ADSP moves the percentage by at most one point per step, which explains a jump at a restart, seen once from 56 to 27 % (INFERRED). `qcbattminiclass8280` stores the voltage in its cached rate (RVA `0x26c4`): wrong only in cached answers. `qcpmicglink` gives the old answer without an error when a request fails. Why the rate refreshes only with a percentage step: UNKNOWN. So capacity over minutes is no measure of the drain either.
 - Not run yet: `paired-probe.ps1` (read only, on battery) compares the raw rate with both Windows fields; `check_rate.py` judges it. Study: `collect/windows/2026-12-26-battery-values/adsp-pc/ADSP.md`, which supersedes the zero-rate explanation of `REPORT.md` beside it.
 - Not chosen: fuel gauge over SPMI (protected read, WHEA risk). Sending `0x30` ourselves: needs a change in `qcpmicglink`, and is not needed if the probe passes.
 

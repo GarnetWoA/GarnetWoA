@@ -40,7 +40,7 @@ the project's test-signed drivers, reducing system security.
 
 ## Status
 
-Updated 2026-12-31. Tested on one phone with Windows 11 25H2.
+Updated 2027-01-02. Tested on one phone with Windows 11 25H2.
 
 - ✅ works by following the guide
 - 🧪 tested with the experimental GPU driver; optional step of the guide, not in the standard installation
@@ -55,7 +55,7 @@ Updated 2026-12-31. Tested on one phone with Windows 11 25H2.
 | RAM | ✅ | Windows sees 6953 MB; about 1 GB stays reserved |
 | Touch | ✅ | 10 points; no tap to wake |
 | Power and volume buttons | ✅ | |
-| Battery and charging | ✅ | |
+| Battery and charging | ✅ | The percentage can lag and jump at a restart; power draw is not shown |
 | Bluetooth | ✅ | Audio and PAN included |
 | Wi-Fi | ✅ | 2.4 and 5 GHz |
 | USB | ✅ | USB 2.0: storage, input, hubs, passive USB-C to USB adapter |
@@ -65,7 +65,8 @@ Updated 2026-12-31. Tested on one phone with Windows 11 25H2.
 | Direct3D 12 | 🧪 | Installed with the driver, for ARM64 programs; feature level 11_0 |
 | OpenGL | 🧪 | Version 4.6 for ARM64 programs; Khronos sample: 1,752 passed, 298 unsupported, 0 failed. Full conformance untested |
 | Lower resolutions | 🧪 | 1080x2400 and 720x1600, from Windows settings |
-| GPU power saving, higher clocks, x86/x64 programs | 🚧 | Power saving in development; the rest not started |
+| GPU power saving, higher clocks, x86/x64 programs | 🚧 | The GPU runs at 295, 345 or 500 MHz by load (0.0.125.0). Switching off between jobs and x86/x64 programs: not finished |
+| Hardware video decoding, HDR | 🚧 | Studied only; both need large work |
 | Internal speakers | ❌ | Bluetooth audio works |
 | Cameras, sensors, modem | ❌ | |
 | Internal storage (UFS) | ❌ | Unavailable to Windows. UEFI uses it to load firmware. |
@@ -93,7 +94,7 @@ downloads, builds and signs. Use the pinned revisions for installation.
 
 `tools/gpu/` builds the driver from pinned commits of these repositories:
 [optional GPU driver](docs/INSTALL.md#8-optional-gpu-driver). The build and its
-installer have not been tested on a phone yet; the maintainer's package 0.0.116.0 has.
+installer have not been tested on a phone yet; the maintainer's package 0.0.116.0 has. The kit does not build the newer stable 0.0.125.0 yet; its source is in Adreno710-KMD.
 Firmware is downloaded, never redistributed.
 
 - [Adreno710-KMD](https://github.com/GarnetWoA/Adreno710-KMD) — WDDM kernel driver and display support.

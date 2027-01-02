@@ -1,15 +1,15 @@
-# Garnet · 2026-12-31
+# Garnet · 2027-01-02
 
 Goal: Windows 11 ARM64 fully usable on garnet, booted from USB without touching Android: stable and fast first, then every peripheral including the GPU, then publish.
 
 ## Now working on: WDDM as a normal Windows display driver (G112)
 
-**Stable 0.0.116.0** ([dynamic clock](informes/GPU_POWER.md), [turned desktop](informes/GPU_DISPLAY.md#display-hardware)), boot image G112r. Next: idle battery drain, then GPU off between jobs (IFPC). Open: stutter under memory load (cpu case solved). See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
+**Stable 0.0.125.0** ([dynamic clock](informes/GPU_POWER.md), [turned desktop](informes/GPU_DISPLAY.md#display-hardware)), boot image G112r. New in it: D3D12 driver rebuilt; [ACD](informes/GPU_POWER.md) on by default, GPU hangs recover. Stutter under memory load: [memory limit](informes/GPU_DISPLAY.md), no driver cure. [500 MHz](informes/GPU_POWER.md) under high load, automatic. BCL and HDR parked (user, 2027-01-02). Next: [battery reading](informes/WIN_BATTERY.md), then the idle cost of the GPU decides about GPU off between jobs (IFPC). See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
 
 | Display | Evidence (G109, from 0.0.100.0 G112; 2026-12-25 to 31) |
 |---|---|
-| Stable 0.0.116.0 | [GPU at 295 or 345 MHz by load](informes/GPU_POWER.md), shown by Task Manager and HWiNFO; desktop in all 4 orientations; job thread at high priority (busy processors as smooth as at rest). Full run ALL PASS with a hang recovered, self-loading boot on G112r PASS, WHEA 0 (2026-12-31). No long run. |
-| Rollback 0.0.102.0 | **Hardware VSync** with G112 (timer on G109): 34,836 interrupts in 34,836 refreshes, 0 to 2 refreshes lost at rest. Full run and cold boot PASS. Desktop only in portrait (INFERRED: same code as 0.0.115.0, black in landscape). |
+| Stable 0.0.125.0 | [GPU at 295, 345 or 500 MHz by load](informes/GPU_POWER.md), at most 42.7 C in 3 min at 500; a hang at 500 MHz recovers. Otherwise as 0.0.123.0. Full run ALL PASS, self-loading boot on G112r PASS, WHEA 0 (2027-01-02). |
+| Rollback 0.0.123.0 | [ACD](informes/GPU_POWER.md) on by default, GPU hangs recover with it; D3D12 driver rebuilt. Full run ALL PASS, self-loading boot on G112r PASS, WHEA 0 (2027-01-02). |
 | Tests only | 0.0.104.0 [bus level 4](informes/GPU_POWER.md): copies no faster. 0.0.109.0 [power cut without the GMU](informes/GPU_POWER.md): PASS; cut by the thermal guard untested. 0.0.111.0 [500 MHz](informes/GPU_POWER.md) for 10 s: PASS, not for normal use. Never install 0.0.110.0. |
 | Rollback 0.0.90.0 | Copies every picture. Full run and cold boot at 120 Hz PASS. |
 | Testing 0.0.91.0 | [IFPC A](informes/GPU_POWER.md) on 0.0.90.0; never installed, deferred. |
