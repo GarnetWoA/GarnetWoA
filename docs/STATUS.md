@@ -34,7 +34,7 @@ If a build stops Windows at boot: start G108 (no `GRNT0710`), set the service `g
 | `g109` | `6fcbb485ba133538dcffaae175ede93138cdb83db6795e72d0dc82ff1ebbe0c2` | G108 + ACPI device `GRNT0710`; for rollback drivers and if G112 fails; render-only rollback 21 |
 | `g112` | `1ef4ff2785f997f2662c45c37cac98092f0df0e0941b1f3dd11fbf276ee7162f` | **normal use**: G109 with the display interrupt (line 115) instead of the GPU line 332; needs 0.0.100.0 or later, older drivers: G109 |
 | public GPU option | not numbered | `./build.sh gpu,uefi`: G107 + `GRNT0710` with line 115 (ACPI module identical to G112r). Builds from a clean clone; **never booted** (2026-12-31) |
-| `g112r` | `844ba5b90b6b27e39c1c0db9825f46ecfcce64d8de2701ef8b153e0dccb893bf` | Rebuilt G112. BOOT PASS with 0.0.102.0 and with stable 0.0.116.0 (2026-12-31). |
+| `g112r` | `844ba5b90b6b27e39c1c0db9825f46ecfcce64d8de2701ef8b153e0dccb893bf` | Rebuilt G112. BOOT PASS with 0.0.102.0, 0.0.116.0 (2026-12-31) and stable 0.0.125.0 (2027-01-02). |
 | `g48` | `d54d3751537fbcc07f9cfeaa69e9c225359cc6f5c805d188ef2eae9e884323fa` | rollback without ADSP, when Windows does not start because of the battery drivers (`WIN_BATTERY.md`) |
 
 Use numbered images. Public recipe: G107 (`uefi/`). Private builds: `../../GarnetLab/uefi/image.sh`, one overlay per image on the read-only G109 base. Publishing needs user approval.
