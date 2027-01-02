@@ -65,7 +65,7 @@ Updated 2027-01-02. Tested on one phone with Windows 11 25H2.
 | Direct3D 12 | 🧪 | Installed with the driver, for ARM64 programs; feature level 11_0 |
 | OpenGL | 🧪 | Version 4.6 for ARM64 programs; Khronos sample: 1,752 passed, 298 unsupported, 0 failed. Full conformance untested |
 | Lower resolutions | 🧪 | 1080x2400 and 720x1600, from Windows settings |
-| GPU power saving, higher clocks, x86/x64 programs | 🚧 | The GPU runs at 295, 345 or 500 MHz by load (0.0.125.0). Switching off between jobs and x86/x64 programs: not finished |
+| GPU power saving, higher clocks, x86/x64 programs | 🚧 | The GPU runs at 295, 345 or 500 MHz by load (0.0.128.0). Switching off between jobs and x86/x64 programs: parked |
 | Hardware video decoding, HDR | 🚧 | Studied only; both need large work |
 | Internal speakers | ❌ | Bluetooth audio works |
 | Cameras, sensors, modem | ❌ | |
@@ -94,7 +94,7 @@ downloads, builds and signs. Use the pinned revisions for installation.
 
 `tools/gpu/` builds the driver from pinned commits of these repositories:
 [optional GPU driver](docs/INSTALL.md#8-optional-gpu-driver). The build and its
-installer have not been tested on a phone yet; the maintainer's package 0.0.116.0 has. The kit does not build the newer stable 0.0.125.0 yet; its source is in Adreno710-KMD.
+installer have not been tested on a phone yet; the maintainer's package 0.0.128.0 has.
 Firmware is downloaded, never redistributed.
 
 - [Adreno710-KMD](https://github.com/GarnetWoA/Adreno710-KMD) — WDDM kernel driver and display support.

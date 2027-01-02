@@ -1,6 +1,6 @@
 # GPU driver package from source
 
-Builds the WDDM driver package 0.0.116.0 for the Adreno 710 on an x86-64 Linux PC. Unsigned.
+Builds the WDDM driver package 0.0.128.0 for the Adreno 710 on an x86-64 Linux PC. Unsigned.
 
 ```bash
 sudo apt install bison clang curl flex g++ git glslang-tools lld llvm m4 meson ninja-build patch \
@@ -13,11 +13,8 @@ Another clang changes `garnetwddm.sys`; another glslang changes the shaders insi
 Needs about 4 GB of free disk in this directory; 0.5 GB of downloads stay in `cache/` and are checked again in every
 run. After a failure the build tree stays in `cache/work.*`: delete it.
 
-With those versions the files are the released ones bit for bit, except two:
-
-- `libvulkan_freedreno.dll`: only its build id. Turnip hashes the compiler's directory into it; this build leaves that out.
-- `garnet_d3d12umd.dll`: the released one was compiled before surfaces carried the rotation of the display. It refuses
-  rotated ones; this one takes them, as the miniport and Direct3D 11 do. Not tested on the phone.
+With those versions the files are the released ones bit for bit, except `libvulkan_freedreno.dll`: only its build id
+differs. Turnip hashes the compiler's directory into it; this build leaves that out.
 
 The result holds Qualcomm firmware inside `garnetwddm.sys` and code under the LGPL. Read the licenses below before you
 give it to others.

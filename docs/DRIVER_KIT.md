@@ -99,7 +99,7 @@ SPI also needs the project's [miniPEP driver](https://github.com/GarnetWoA/Garne
 
 ## GPU
 
-[`tools/gpu/`](../tools/gpu/README.md) builds the WDDM package 0.0.116.0 (`garnetwddm`) from pinned public sources.
+[`tools/gpu/`](../tools/gpu/README.md) builds the WDDM package 0.0.128.0 (`garnetwddm`) from pinned public sources.
 The group depends on no other. Installing it: [INSTALL.md](INSTALL.md#8-optional-gpu-driver).
 
 - **Firmware:** GMU, SQE and the signed `a710_zap` are downloaded at a fixed commit and checked by hash. The zap signature and
@@ -109,9 +109,8 @@ The group depends on no other. Installing it: [INSTALL.md](INSTALL.md#8-optional
 - **Boot image:** needs the ACPI device `GRNT0710`: `./build.sh gpu,uefi`. `./build.sh uefi` builds the tested image without it, also the way back if Windows hangs on the driver.
 - **Start order:** the driver stays disabled until the user confirms the picture; a SYSTEM task disables it and restarts Windows otherwise.
   Limit: if Windows hangs while the package is being installed, the driver may load at the next start. Use the image without the GPU.
-- **Against the maintainer's 0.0.116.0** (OBSERVED, built from empty folders): 7 of 9 files identical, kernel driver included. Turnip differs only in its
-  build id. `garnet_d3d12umd.dll` differs in code: the maintainer's was built before the last change to the shared surface header, so it refuses
-  surfaces from a turned desktop; this one accepts them and is untested on a phone.
+- **Against the maintainer's 0.0.128.0** (OBSERVED, built in an empty home): 8 of 9 files identical, kernel driver included. Turnip differs only in its
+  build id.
 - UNKNOWN: this installer on a phone; simulated on a PC only.
 
 ## Rollback

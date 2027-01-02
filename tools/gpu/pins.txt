@@ -8,10 +8,10 @@ file a710_zap.mdt 86f7bb1629bd4e0edcc7abc256c5b3375cedcd8fa6d72aa3fe485140daa0eb
 file a710_zap.b01 34e1cda9336999dc4141b462c52fc99df5b94780273c1d7e433f0518caaf108a https://raw.githubusercontent.com/Evolution-X-Devices/vendor_xiaomi_garnet/9021f2547c29e9fbd6bbfdbec9e07d4363296dfb/proprietary/vendor/firmware/a710_zap.b01
 # git DIRECTORY COMMIT URL [PATH: only this part]. Git checks the content against the commit.
 git GarnetKit 8a51a1cac265487878db8a939073ea946d482fcb https://github.com/GarnetWoA/GarnetKit
-git Adreno710-KMD 2a6de472bae7816c015d406175d5819634e55999 https://github.com/GarnetWoA/Adreno710-KMD
+git Adreno710-KMD 4e4b245b30f911b0b6d67acc453baef8f336d50b https://github.com/GarnetWoA/Adreno710-KMD
 git Adreno710-D3D11 215bfe7fcaf7e8f45df15a508be399c2f25f1902 https://github.com/GarnetWoA/Adreno710-D3D11
 git Adreno710-Mesa 7048d09e344170b1991dd1458b174f11e60eeed0 https://github.com/GarnetWoA/Adreno710-Mesa
-git Adreno710-D3D12 172377401e0eaff2382a35c873db73e0e4760102 https://github.com/GarnetWoA/Adreno710-D3D12
+git Adreno710-D3D12 973cc75a111795ac28ffd56360bd09b340db5847 https://github.com/GarnetWoA/Adreno710-D3D12
 git sources/mesa-t3 31ffcd5c6056fe6c07d7fca86ecef1ba7fc49183 https://gitlab.freedesktop.org/mesa/mesa.git
 git sources/mesa-t3/subprojects/DirectX-Headers-1.0 61c7718954ec73dbdd43c723240fe1a0452a3724 https://github.com/microsoft/DirectX-Headers
 git d3d11/dl/utmmesa/dev_neptune-next 077b69f8cf42d05b519fa932d50d68b729fe7451 https://github.com/utmapp/mesa src/virtio/neptune/triton

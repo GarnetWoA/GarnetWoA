@@ -4,12 +4,12 @@ Goal: Windows 11 ARM64 fully usable on garnet, booted from USB without touching 
 
 ## Now working on: WDDM as a normal Windows display driver (G112)
 
-**Stable 0.0.125.0** ([dynamic clock](informes/GPU_POWER.md), [turned desktop](informes/GPU_DISPLAY.md#display-hardware)), boot image G112r. New in it: D3D12 driver rebuilt; [ACD](informes/GPU_POWER.md) on by default, GPU hangs recover. Stutter under memory load: [memory limit](informes/GPU_DISPLAY.md), no driver cure. [500 MHz](informes/GPU_POWER.md) under high load, automatic. BCL and HDR parked (user, 2027-01-02). Next: [battery reading](informes/WIN_BATTERY.md), then the idle cost of the GPU decides about GPU off between jobs (IFPC). See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
+**Stable 0.0.128.0** ([dynamic clock](informes/GPU_POWER.md), [turned desktop](informes/GPU_DISPLAY.md#display-hardware)), boot image G112r. New in it: D3D12 driver rebuilt; [ACD](informes/GPU_POWER.md) on by default, GPU hangs recover. Stutter under memory load: [memory limit](informes/GPU_DISPLAY.md), no driver cure. [500 MHz](informes/GPU_POWER.md) under high load, automatic, also again after a GPU hang. BCL, HDR and GPU off between jobs (IFPC) parked (user, 2027-01-02). Next: [battery reading](informes/WIN_BATTERY.md). See Knowledge → GPU → Continue. Parked: x64/x86 GPU, blank Remote Desktop (`dwm.exe` exits; cause UNKNOWN). Direct3D stays at 11_0. [APIs](informes/GPU_UMD.md) · [Recovery](informes/GPU_WDDM.md) · [Display](informes/GPU_DISPLAY.md) · [Map](INDEX.md).
 
 | Display | Evidence (G109, from 0.0.100.0 G112; 2026-12-25 to 31) |
 |---|---|
-| Stable 0.0.125.0 | [GPU at 295, 345 or 500 MHz by load](informes/GPU_POWER.md), at most 42.7 C in 3 min at 500; a hang at 500 MHz recovers. Otherwise as 0.0.123.0. Full run ALL PASS, self-loading boot on G112r PASS, WHEA 0 (2027-01-02). |
-| Rollback 0.0.123.0 | [ACD](informes/GPU_POWER.md) on by default, GPU hangs recover with it; D3D12 driver rebuilt. Full run ALL PASS, self-loading boot on G112r PASS, WHEA 0 (2027-01-02). |
+| Stable 0.0.128.0 | As 0.0.125.0; [after a GPU hang](informes/GPU_POWER.md) the clock goes back to automatic in a minute. On battery too: 3 min at 500 MHz, 42.7 C at most. Full run ALL PASS, self-loading boot on G112r PASS, WHEA 0 (2027-01-02). |
+| Rollback 0.0.125.0 | [GPU at 295, 345 or 500 MHz by load](informes/GPU_POWER.md), at most 42.7 C in 3 min at 500; a hang at 500 MHz recovers. Otherwise as 0.0.123.0. Full run ALL PASS, self-loading boot on G112r PASS, WHEA 0 (2027-01-02). |
 | Tests only | 0.0.104.0 [bus level 4](informes/GPU_POWER.md): copies no faster. 0.0.109.0 [power cut without the GMU](informes/GPU_POWER.md): PASS; cut by the thermal guard untested. 0.0.111.0 [500 MHz](informes/GPU_POWER.md) for 10 s: PASS, not for normal use. Never install 0.0.110.0. |
 | Rollback 0.0.90.0 | Copies every picture. Full run and cold boot at 120 Hz PASS. |
 | Testing 0.0.91.0 | [IFPC A](informes/GPU_POWER.md) on 0.0.90.0; never installed, deferred. |
@@ -34,7 +34,7 @@ If a build stops Windows at boot: start G108 (no `GRNT0710`), set the service `g
 | `g109` | `6fcbb485ba133538dcffaae175ede93138cdb83db6795e72d0dc82ff1ebbe0c2` | G108 + ACPI device `GRNT0710`; for rollback drivers and if G112 fails; render-only rollback 21 |
 | `g112` | `1ef4ff2785f997f2662c45c37cac98092f0df0e0941b1f3dd11fbf276ee7162f` | **normal use**: G109 with the display interrupt (line 115) instead of the GPU line 332; needs 0.0.100.0 or later, older drivers: G109 |
 | public GPU option | not numbered | `./build.sh gpu,uefi`: G107 + `GRNT0710` with line 115 (ACPI module identical to G112r). Builds from a clean clone; **never booted** (2026-12-31) |
-| `g112r` | `844ba5b90b6b27e39c1c0db9825f46ecfcce64d8de2701ef8b153e0dccb893bf` | Rebuilt G112. BOOT PASS with 0.0.102.0, 0.0.116.0 (2026-12-31) and stable 0.0.125.0 (2027-01-02). |
+| `g112r` | `844ba5b90b6b27e39c1c0db9825f46ecfcce64d8de2701ef8b153e0dccb893bf` | Rebuilt G112. BOOT PASS with 0.0.102.0, 0.0.116.0 (2026-12-31) and stable 0.0.128.0 (2027-01-02). |
 | `g48` | `d54d3751537fbcc07f9cfeaa69e9c225359cc6f5c805d188ef2eae9e884323fa` | rollback without ADSP, when Windows does not start because of the battery drivers (`WIN_BATTERY.md`) |
 
 Use numbered images. Public recipe: G107 (`uefi/`). Private builds: `../../GarnetLab/uefi/image.sh`, one overlay per image on the read-only G109 base. Publishing needs user approval.
